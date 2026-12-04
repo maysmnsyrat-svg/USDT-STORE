@@ -48,7 +48,7 @@
             padding: 18px 15px;
             text-align: center;
             margin-bottom: 18px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
 
         .top-ticker h1 {
@@ -150,4 +150,159 @@
             border: 1px solid var(--border-color);
             border-radius: 14px;
             padding: 20px;
-            box-shadow: 0
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+        }
+
+        select,
+        input[type="number"],
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px 14px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="file"] {
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        .preview-box {
+            margin-top: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .summary-box {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 18px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            padding-top: 10px;
+            margin-top: 4px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .readonly-tag {
+            font-size: 0.75rem;
+            background: #334155;
+            color: #cbd5e1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 5px;
+        }
+
+        .payment-box {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .payment-title {
+            font-size: 0.9rem;
+            color: #6ee7b7;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .copy-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .copy-row input {
+            font-family: monospace;
+            font-size: 0.88rem;
+            background: #090d16;
+            color: #f8fafc;
+        }
+
+        .btn-copy {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+            font-size: 0.88rem;
+        }
+
+        .btn-copy:hover {
+            background: #475569;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary);
+            color: #022c22;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-submit:disabled {
+            background-color: #475569;
+            color: #94a3b8;
