@@ -401,7 +401,7 @@
                 <input type="text" id="clientReceiveInput" placeholder="أدخل عنوان المحفظة أو رقم حساب شام كاش بدقة" required>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="receiptGroup">
                 <label for="receiptImageInput">الرجاء مشاركة صورة لايصال الدفع في شام كاش</label>
                 <input type="file" id="receiptImageInput" accept="image/*" required onchange="previewReceiptImage()">
                 <div class="preview-box hidden" id="receiptPreviewBox">
@@ -483,6 +483,8 @@
         const merchantAccount = document.getElementById("merchantAccountDisplay");
         const clientReceiveLabel = document.getElementById("clientReceiveLabel");
         const clientReceiveInput = document.getElementById("clientReceiveInput");
+        const receiptGroup = document.getElementById("receiptGroup");
+        const receiptInput = document.getElementById("receiptImageInput");
 
         if (service === "buy_usdt") {
             amountLabel.innerText = `الكمية التي تريد شراءها (USDT - ${network}):`;
@@ -490,12 +492,19 @@
             merchantAccount.value = STORE_CONFIG.SHAMCASH_ACCOUNT;
             clientReceiveLabel.innerText = `عنوان محفظة USDT (${network}) الخاصة بك لاستلام الرصيد:`;
             clientReceiveInput.placeholder = `ألصق عنوان محفظة ${network} هنا وتأكد من تطابق الشبكة`;
+            receiptGroup.classList.remove("hidden");
+            receiptInput.required = true;
         } else {
             amountLabel.innerText = `الكمية التي تريد بيعها (USDT - ${network}):`;
             sendToTitle.innerText = `حوّل كمية USDT إلى عنوان محفظتنا (${network}) التالي:`;
             merchantAccount.value = (network === "BEP20") ? STORE_CONFIG.WALLET_BEP20 : STORE_CONFIG.WALLET_TRC20;
             clientReceiveLabel.innerText = "حساب شام كاش الخاص بك لاستلام المبلغ (ليرة سورية حصراً):";
             clientReceiveInput.placeholder = "أدخل عنوان/رقم حساب شام كاش الخاص بك لاستلام الليرة السورية";
+            receiptGroup.classList.add("hidden");
+            receiptInput.required = false;
+            receiptInput.value = "";
+            document.getElementById("receiptPreviewBox").classList.add("hidden");
+            document.getElementById("receiptPreviewImg").src = "";
         }
 
         calculateOrder();
@@ -516,7 +525,7 @@
             feeDisplay.innerText = "0 $";
             finalLabel.innerText = (service === "buy_usdt")
                 ? "المبلغ الإجمالي الواجب دفعه (دولار حصراً):"
-                : `المبلغ المستحق بالليرة السورية (سعر الصرف ${rateSyp}):`;
+                : "المبلغ المستحق بالليرة السورية:";
             finalDisplay.innerText = (service === "buy_usdt") ? "0 $" : "0 ل.س";
             return;
         }
@@ -536,7 +545,7 @@
             const netUsd = formatNum(Math.max(0, cleanAmount - fee));
             const totalSypToReceive = formatNum(netUsd * rateSyp);
             feeDisplay.innerText = `- ${fee} $`;
-            finalLabel.innerText = `المبلغ المستحق بالليرة السورية (سعر الصرف ${rateSyp}):`;
+            finalLabel.innerText = "المبلغ المستحق بالليرة السورية:";
             finalDisplay.innerText = `${totalSypToReceive.toLocaleString("en-US")} ل.س`;
         }
     }
@@ -613,7 +622,7 @@
 
         const fileInput = document.getElementById("receiptImageInput");
         const receiptFile = fileInput.files && fileInput.files[0];
-        if (!receiptFile) {
+        if (serviceVal === "buy_usdt" && !receiptFile) {
             statusMsg.className = "status-msg";
             statusMsg.style.backgroundColor = "rgba(239, 68, 68, 0.2)";
             statusMsg.style.color = "#fecaca";
@@ -631,9 +640,9 @@
         const phone = document.getElementById("clientPhone").value.trim();
 
         submitBtn.disabled = true;
-        submitBtn.innerText = "جاري إرسال الطلب والصورة...";
+        submitBtn.innerText = "جاري إرسال الطلب...";
 
-        const caption = [
+        const messageBody = [
             "🔔 <b>طلب جديد في USDT STORE</b>",
             "━━━━━━━━━━━━━━━━━━",
             `📌 <b>نوع العملية:</b> ${escapeHtml(serviceText)}`,
@@ -649,30 +658,44 @@
             `📱 <b>رقم التواصل:</b> ${escapeHtml(phone)}`
         ].join("\n");
 
-        const formData = new FormData();
-        formData.append("chat_id", STORE_CONFIG.TELEGRAM_CHAT_ID);
-        formData.append("photo", receiptFile);
-        formData.append("caption", caption);
-        formData.append("parse_mode", "HTML");
-
         try {
-            const url = `https://api.telegram.org/bot${STORE_CONFIG.TELEGRAM_BOT_TOKEN}/sendPhoto`;
-            const response = await fetch(url, {
-                method: "POST",
-                body: formData
-            });
+            let response;
+            if (serviceVal === "buy_usdt" && receiptFile) {
+                const formData = new FormData();
+                formData.append("chat_id", STORE_CONFIG.TELEGRAM_CHAT_ID);
+                formData.append("photo", receiptFile);
+                formData.append("caption", messageBody);
+                formData.append("parse_mode", "HTML");
+
+                const url = `https://api.telegram.org/bot${STORE_CONFIG.TELEGRAM_BOT_TOKEN}/sendPhoto`;
+                response = await fetch(url, {
+                    method: "POST",
+                    body: formData
+                });
+            } else {
+                const url = `https://api.telegram.org/bot${STORE_CONFIG.TELEGRAM_BOT_TOKEN}/sendMessage`;
+                response = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        chat_id: STORE_CONFIG.TELEGRAM_CHAT_ID,
+                        text: messageBody,
+                        parse_mode: "HTML"
+                    })
+                });
+            }
 
             if (response.ok) {
                 statusMsg.className = "status-msg";
                 statusMsg.style.backgroundColor = "rgba(16, 185, 129, 0.2)";
                 statusMsg.style.color = "#6ee7b7";
-                statusMsg.innerText = "✅ تم إرسال طلبك وإيصال الدفع بنجاح! سيتم التنفيذ خلال ساعة إلى 6 ساعات كحد أقصى.";
+                statusMsg.innerText = "✅ تم إرسال طلبك بنجاح! سيتم التنفيذ خلال ساعة إلى 6 ساعات كحد أقصى.";
                 document.getElementById("orderForm").reset();
                 document.getElementById("receiptPreviewBox").classList.add("hidden");
                 document.getElementById("receiptPreviewImg").src = "";
                 updateFormUI();
             } else {
-                throw new Error("Telegram Photo API Error");
+                throw new Error("Telegram API Error");
             }
         } catch (error) {
             statusMsg.className = "status-msg";
