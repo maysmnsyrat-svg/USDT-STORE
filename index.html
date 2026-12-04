@@ -310,7 +310,7 @@
         }
 
         .hidden {
-            display: none;
+            display: none !important;
         }
 
         .status-msg {
@@ -475,6 +475,26 @@
         }
     }
 
+    function toggleReceiptSection(show) {
+        const receiptGroup = document.getElementById("receiptGroup");
+        const receiptInput = document.getElementById("receiptImageInput");
+        const previewBox = document.getElementById("receiptPreviewBox");
+        const previewImg = document.getElementById("receiptPreviewImg");
+
+        if (show) {
+            receiptGroup.classList.remove("hidden");
+            receiptGroup.style.display = "block";
+            receiptInput.required = true;
+        } else {
+            receiptGroup.classList.add("hidden");
+            receiptGroup.style.display = "none";
+            receiptInput.required = false;
+            receiptInput.value = "";
+            previewBox.classList.add("hidden");
+            previewImg.src = "";
+        }
+    }
+
     function updateFormUI() {
         const service = document.getElementById("serviceType").value;
         const network = document.getElementById("networkType").value;
@@ -483,8 +503,6 @@
         const merchantAccount = document.getElementById("merchantAccountDisplay");
         const clientReceiveLabel = document.getElementById("clientReceiveLabel");
         const clientReceiveInput = document.getElementById("clientReceiveInput");
-        const receiptGroup = document.getElementById("receiptGroup");
-        const receiptInput = document.getElementById("receiptImageInput");
 
         if (service === "buy_usdt") {
             amountLabel.innerText = `الكمية التي تريد شراءها (USDT - ${network}):`;
@@ -492,19 +510,14 @@
             merchantAccount.value = STORE_CONFIG.SHAMCASH_ACCOUNT;
             clientReceiveLabel.innerText = `عنوان محفظة USDT (${network}) الخاصة بك لاستلام الرصيد:`;
             clientReceiveInput.placeholder = `ألصق عنوان محفظة ${network} هنا وتأكد من تطابق الشبكة`;
-            receiptGroup.classList.remove("hidden");
-            receiptInput.required = true;
+            toggleReceiptSection(true);
         } else {
             amountLabel.innerText = `الكمية التي تريد بيعها (USDT - ${network}):`;
             sendToTitle.innerText = `حوّل كمية USDT إلى عنوان محفظتنا (${network}) التالي:`;
             merchantAccount.value = (network === "BEP20") ? STORE_CONFIG.WALLET_BEP20 : STORE_CONFIG.WALLET_TRC20;
             clientReceiveLabel.innerText = "حساب شام كاش الخاص بك لاستلام المبلغ (ليرة سورية حصراً):";
             clientReceiveInput.placeholder = "أدخل عنوان/رقم حساب شام كاش الخاص بك لاستلام الليرة السورية";
-            receiptGroup.classList.add("hidden");
-            receiptInput.required = false;
-            receiptInput.value = "";
-            document.getElementById("receiptPreviewBox").classList.add("hidden");
-            document.getElementById("receiptPreviewImg").src = "";
+            toggleReceiptSection(false);
         }
 
         calculateOrder();
@@ -691,8 +704,6 @@
                 statusMsg.style.color = "#6ee7b7";
                 statusMsg.innerText = "✅ تم إرسال طلبك بنجاح! سيتم التنفيذ خلال ساعة إلى 6 ساعات كحد أقصى.";
                 document.getElementById("orderForm").reset();
-                document.getElementById("receiptPreviewBox").classList.add("hidden");
-                document.getElementById("receiptPreviewImg").src = "";
                 updateFormUI();
             } else {
                 throw new Error("Telegram API Error");
