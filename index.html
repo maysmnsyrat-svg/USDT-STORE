@@ -45,31 +45,25 @@
             background: linear-gradient(135deg, #065f46, #047857);
             border: 1px solid var(--primary);
             border-radius: 12px;
-            padding: 15px;
+            padding: 18px 15px;
             text-align: center;
             margin-bottom: 18px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
 
         .top-ticker h1 {
-            font-size: 1.35rem;
-            margin-bottom: 10px;
+            font-size: 1.45rem;
+            margin-bottom: 6px;
         }
 
-        .rates-container {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .rate-badge {
-            background: rgba(0, 0, 0, 0.35);
-            padding: 6px 14px;
+        .store-subtitle {
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.28);
+            padding: 5px 14px;
             border-radius: 20px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: #6ee7b7;
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #a7f3d0;
         }
 
         .alert {
@@ -154,7 +148,7 @@
             font-size: 0.95rem;
         }
 
-        select, input {
+        select, input[type="number"], input[type="text"], input[type="file"] {
             width: 100%;
             padding: 12px 14px;
             background-color: var(--input-bg);
@@ -166,8 +160,30 @@
             transition: border-color 0.2s;
         }
 
+        input[type="file"] {
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
         select:focus, input:focus {
             border-color: var(--primary);
+        }
+
+        .preview-box {
+            margin-top: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 6px;
+            display: inline-block;
         }
 
         .summary-box {
@@ -288,13 +304,10 @@
 <body>
 
 <div class="container">
-    <!-- أعلى الصفحة: أسعار الصرف اليومية -->
+    <!-- أعلى الصفحة -->
     <div class="top-ticker">
         <h1 id="storeTitle">USDT STORE</h1>
-        <div class="rates-container">
-            <div class="rate-badge">سعر الشراء: <span id="displayBuyRate">0</span> ل.س</div>
-            <div class="rate-badge">سعر المبيع: <span id="displaySellRate">0</span> ل.س</div>
-        </div>
+        <div class="store-subtitle" id="storeSubtitle">بوابتك لعالم العملات الرقمية</div>
     </div>
 
     <!-- ملاحظة مدة التنفيذ -->
@@ -341,7 +354,7 @@
             <!-- إدخال الكمية -->
             <div class="form-group">
                 <label for="amountInput" id="amountLabel">الكمية المطلوبة (USDT):</label>
-                <input type="number" id="amountInput" placeholder="أدخل المبلغ هنا (مثال: 50 أو 215)" min="0.01" step="any" required oninput="calculateOrder()">
+                <input type="number" id="amountInput" placeholder="الحد الأدنى 15$" min="15" step="any" required oninput="calculateOrder()">
             </div>
 
             <!-- تفاصيل الحساب الشفافة للعميل -->
@@ -375,10 +388,13 @@
                 <input type="text" id="clientReceiveInput" placeholder="أدخل عنوان المحفظة أو رقم حساب شام كاش بدقة" required>
             </div>
 
-            <!-- رقم إشعار التحويل / TXID -->
+            <!-- إرفاق صورة إيصال الدفع -->
             <div class="form-group">
-                <label for="txIdInput" id="txIdLabel">رقم عملية التحويل (TXID / رقم إشعار شام كاش):</label>
-                <input type="text" id="txIdInput" placeholder="أدخل رقم العملية بعد إتمام التحويل" required>
+                <label for="receiptImageInput">الرجاء مشاركة صورة لايصال الدفع في شام كاش</label>
+                <input type="file" id="receiptImageInput" accept="image/*" required onchange="previewReceiptImage()">
+                <div class="preview-box hidden" id="receiptPreviewBox">
+                    <img id="receiptPreviewImg" src="" alt="معاينة إيصال الدفع">
+                </div>
             </div>
 
             <!-- رقم هاتف للتواصل -->
@@ -395,46 +411,89 @@
 
 <script>
     // =========================================================================
-    // ⚙️ إعدادات المتجر اليومية (قم بتعديل أسعار الصرف يومياً من هنا فقط)
+    // ⚙️ إعدادات المتجر اليومية
     // =========================================================================
     const STORE_CONFIG = {
         STORE_NAME: "USDT STORE",
+        STORE_SUBTITLE: "بوابتك لعالم العملات الرقمية",
+        MIN_AMOUNT: 15,
 
-        // 1. أسعار الصرف اليومية (بالليرة السورية)
-        BUY_RATE_SYP: 156.5,   // سعر الشراء (عندما يبيعك العميل USDT)
-        SELL_RATE_SYP: 159,    // سعر المبيع
-
-        // 2. إعدادات العمولة السلمية (6 دولار لكل شريحة 100 دولار)
+        // إعدادات العمولة السلمية (6 دولار لكل شريحة 100 دولار)
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
 
-        // 3. إعدادات بوت التليجرام
+        // إعدادات بوت التليجرام
         TELEGRAM_BOT_TOKEN: "9096713080:AAEhwhJ9bitYHv6KoMmwLzauaNbsnwxE9CY",
         TELEGRAM_CHAT_ID: "8420130136",
 
-        // 4. عناوين محافظك وحساب شام كاش
+        // عناوين محافظك وحساب شام كاش
         WALLET_BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8",
         WALLET_TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
         SHAMCASH_ACCOUNT: "6a652c5d4786bcc452b5dd4fa54e03ef",
 
-        // 5. رقم الدعم الفني (بصيغة محلية ودولية للواتساب)
+        // رقم الدعم الفني
         SUPPORT_PHONE: "0993123253",
         SUPPORT_WHATSAPP_INTL: "963993123253"
     };
     // =========================================================================
 
     document.getElementById("storeTitle").innerText = STORE_CONFIG.STORE_NAME;
-    document.getElementById("displayBuyRate").innerText = STORE_CONFIG.BUY_RATE_SYP;
-    document.getElementById("displaySellRate").innerText = STORE_CONFIG.SELL_RATE_SYP;
+    document.getElementById("storeSubtitle").innerText = STORE_CONFIG.STORE_SUBTITLE;
+    document.getElementById("amountInput").min = STORE_CONFIG.MIN_AMOUNT;
+    document.getElementById("amountInput").placeholder = `الحد الأدنى ${STORE_CONFIG.MIN_AMOUNT}$`;
     document.getElementById("supportPhoneDisplay").innerText = STORE_CONFIG.SUPPORT_PHONE;
-    document.getElementById("supportWhatsappLink").href = `https://wa.me/${STORE_CONFIG.SUPPORT_WHATSAPP_INTL}`;  function formatNum(num) { return Number(num.toFixed(2)); }  function escapeHtml(str) { return String(str) .replace(/&/g, "&amp;") .replace(/</g, "&lt;") .replace(/>/g, "&gt;") .replace(/"/g, "&quot;"); }  function updateFormUI() { const service = document.getElementById("serviceType").value; const network = document.getElementById("networkType").value; const amountLabel = document.getElementById("amountLabel"); const sendToTitle = document.getElementById("sendToTitle"); const merchantAccount = document.getElementById("merchantAccountDisplay"); const clientReceiveLabel = document.getElementById("clientReceiveLabel"); const clientReceiveInput = document.getElementById("clientReceiveInput");  if (service === "buy_usdt") { amountLabel.innerText = `الكمية التي تريد شراءها (USDT - ${network}):`;
+    document.getElementById("supportWhatsappLink").href = `https://wa.me/${STORE_CONFIG.SUPPORT_WHATSAPP_INTL}`;
+
+    function formatNum(num) {
+        return Number(num.toFixed(2));
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function previewReceiptImage() {
+        const fileInput = document.getElementById("receiptImageInput");
+        const previewBox = document.getElementById("receiptPreviewBox");
+        const previewImg = document.getElementById("receiptPreviewImg");
+
+        if (fileInput.files && fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewBox.classList.remove("hidden");
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        } else {
+            previewImg.src = "";
+            previewBox.classList.add("hidden");
+        }
+    }
+
+    function updateFormUI() {
+        const service = document.getElementById("serviceType").value;
+        const network = document.getElementById("networkType").value;
+        const amountLabel = document.getElementById("amountLabel");
+        const sendToTitle = document.getElementById("sendToTitle");
+        const merchantAccount = document.getElementById("merchantAccountDisplay");
+        const clientReceiveLabel = document.getElementById("clientReceiveLabel");
+        const clientReceiveInput = document.getElementById("clientReceiveInput");
+
+        if (service === "buy_usdt") {
+            amountLabel.innerText = `الكمية التي تريد شراءها (USDT - ${network}):`;
             sendToTitle.innerText = "حوّل المبلغ (دولار حصراً) إلى حساب شام كاش الخاص بنا:";
             merchantAccount.value = STORE_CONFIG.SHAMCASH_ACCOUNT;
-            clientReceiveLabel.innerText = `عنوان محفظة USDT (${network}) الخاصة بك لاستلام الرصيد:`; clientReceiveInput.placeholder = `ألصق عنوان محفظة ${network} هنا وتأكد من تطابق الشبكة`;
+            clientReceiveLabel.innerText = `عنوان محفظة USDT (${network}) الخاصة بك لاستلام الرصيد:`;
+            clientReceiveInput.placeholder = `ألصق عنوان محفظة ${network} هنا وتأكد من تطابق الشبكة`;
         } else if (service === "sell_usdt") {
-            amountLabel.innerText = `الكمية التي تريد بيعها (USDT - ${network}):`; sendToTitle.innerText = `حوّل كمية USDT إلى عنوان محفظتنا (${network}) التالي:`;
+            amountLabel.innerText = `الكمية التي تريد بيعها (USDT - ${network}):`;
+            sendToTitle.innerText = `حوّل كمية USDT إلى عنوان محفظتنا (${network}) التالي:`;
             merchantAccount.value = (network === "BEP20") ? STORE_CONFIG.WALLET_BEP20 : STORE_CONFIG.WALLET_TRC20;
-            clientReceiveLabel.innerText = "عنوان/رقم حساب شام كاش (ليرة سورية) الخاص بك لاستلام المبلغ:";
+            clientReceiveLabel.innerText = "عنوان/رقم حساب شام كاش الخاص بك لاستلام المبلغ:";
             clientReceiveInput.placeholder = "أدخل عنوان حساب شام كاش الخاص بك";
         }
 
@@ -444,7 +503,6 @@
     function calculateOrder() {
         const service = document.getElementById("serviceType").value;
         const amount = parseFloat(document.getElementById("amountInput").value);
-        const buyRate = STORE_CONFIG.BUY_RATE_SYP;
 
         const baseDisplay = document.getElementById("baseAmountDisplay");
         const feeDisplay = document.getElementById("feeDisplay");
@@ -462,12 +520,18 @@
         const fee = formatNum(tiers * STORE_CONFIG.FEE_PER_TIER);
         const cleanAmount = formatNum(amount);
 
-        baseDisplay.innerText = `${cleanAmount}$`;
+        baseDisplay.innerText = `${cleanAmount} $`;
 
         if (service === "buy_usdt") {
             const totalUsdToPay = formatNum(cleanAmount + fee);
-            feeDisplay.innerText = `+ ${fee}$ (${tiers} شريحة)`; finalLabel.innerText = "المبلغ الواجب دفعه (شام كاش دولار):"; finalDisplay.innerText = `${totalUsdToPay} $`; } else if (service === "sell_usdt") { const netUsd = formatNum(Math.max(0, cleanAmount - fee)); const totalSypToReceive = formatNum(netUsd * buyRate); feeDisplay.innerText = `- ${fee} $(${tiers} شريحة)`;
-            finalLabel.innerText = `المبلغ الذي ستستلمه (صافي ${netUsd}$ × ${buyRate}):`; finalDisplay.innerText = `${totalSypToReceive.toLocaleString("en-US")} ل.س`;
+            feeDisplay.innerText = `+ ${fee} $ (${tiers} شريحة)`;
+            finalLabel.innerText = "المبلغ الواجب دفعه (شام كاش دولار):";
+            finalDisplay.innerText = `${totalUsdToPay} $`;
+        } else if (service === "sell_usdt") {
+            const netUsd = formatNum(Math.max(0, cleanAmount - fee));
+            feeDisplay.innerText = `- ${fee} $ (${tiers} شريحة)`;
+            finalLabel.innerText = "صافي المبلغ المستحق بعد العمولة:";
+            finalDisplay.innerText = `${netUsd} $`;
         }
     }
 
@@ -510,45 +574,97 @@
     document.getElementById("orderForm").addEventListener("submit", async function(e) {
         e.preventDefault();
 
-        const serviceSelect = document.getElementById("serviceType");
-        const serviceText = serviceSelect.options[serviceSelect.selectedIndex].text;
-        const serviceVal = serviceSelect.value;
-        const network = document.getElementById("networkType").value;
+        const statusMsg = document.getElementById("statusMsg");
+        const submitBtn = document.getElementById("submitBtn");
 
         const rawAmount = parseFloat(document.getElementById("amountInput").value);
-        if (isNaN(rawAmount) || rawAmount <= 0) {
-            return;
-        }
-
-        const tiers = Math.ceil(rawAmount / STORE_CONFIG.TIER_STEP);
-        const fee = formatNum(tiers * STORE_CONFIG.FEE_PER_TIER);
-        if (serviceVal === "sell_usdt" && rawAmount <= fee) {
-            const statusMsg = document.getElementById("statusMsg");
+        if (isNaN(rawAmount) || rawAmount < STORE_CONFIG.MIN_AMOUNT) {
             statusMsg.className = "status-msg";
             statusMsg.style.backgroundColor = "rgba(239, 68, 68, 0.2)";
             statusMsg.style.color = "#fecaca";
-            statusMsg.innerText = `❌ المبلغ أقل من أو يساوي العمولة (${fee}$). يرجى إدخال مبلغ أكبر.`;
+            statusMsg.innerText = `❌ الحد الأدنى للكمية هو ${STORE_CONFIG.MIN_AMOUNT}$.`;
             statusMsg.classList.remove("hidden");
             return;
         }
 
+        const fileInput = document.getElementById("receiptImageInput");
+        const receiptFile = fileInput.files && fileInput.files[0];
+        if (!receiptFile) {
+            statusMsg.className = "status-msg";
+            statusMsg.style.backgroundColor = "rgba(239, 68, 68, 0.2)";
+            statusMsg.style.color = "#fecaca";
+            statusMsg.innerText = "❌ يرجى إرفاق صورة إيصال الدفع في شام كاش قبل الإرسال.";
+            statusMsg.classList.remove("hidden");
+            return;
+        }
+
+        const serviceSelect = document.getElementById("serviceType");
+        const serviceText = serviceSelect.options[serviceSelect.selectedIndex].text;
+        const network = document.getElementById("networkType").value;
         const amount = formatNum(rawAmount);
         const feeText = document.getElementById("feeDisplay").innerText;
         const finalTotal = document.getElementById("finalTotalDisplay").innerText;
         const finalLabel = document.getElementById("finalActionLabel").innerText;
         const clientReceive = document.getElementById("clientReceiveInput").value.trim();
-        const txId = document.getElementById("txIdInput").value.trim();
         const phone = document.getElementById("clientPhone").value.trim();
 
-        const submitBtn = document.getElementById("submitBtn");
-        const statusMsg = document.getElementById("statusMsg");
-
         submitBtn.disabled = true;
-        submitBtn.innerText = "جاري إرسال الطلب...";
+        submitBtn.innerText = "جاري إرسال الطلب والصورة...";
 
-        const message = [
+        const caption = [
             "🔔 <b>طلب جديد في USDT STORE</b>",
             "━━━━━━━━━━━━━━━━━━",
-            `📌 <b>نوع العملية:</b> ${escapeHtml(serviceText)}`, `🌐 <b>الشبكة:</b> ${escapeHtml(network)}`,
-            `💵 <b>المبلغ الأساسي:</b> ${amount}$`,
-            `📊 <b>العمولة:</b> ${escapeHtml(feeText)}`, `💰 <b>${escapeHtml(finalLabel)}</b> ${escapeHtml(finalTotal)}`, `📈 <b>سعر الصرف:</b> شراء ${
+            `📌 <b>نوع العملية:</b> ${escapeHtml(serviceText)}`,
+            `🌐 <b>الشبكة:</b> ${escapeHtml(network)}`,
+            `💵 <b>المبلغ الأساسي:</b> ${amount} $`,
+            `📊 <b>العمولة:</b> ${escapeHtml(feeText)}`,
+            `💰 <b>${escapeHtml(finalLabel)}</b> ${escapeHtml(finalTotal)}`,
+            "━━━━━━━━━━━━━━━━━━",
+            "📥 <b>حساب/محفظة استلام العميل:</b>",
+            `<code>${escapeHtml(clientReceive)}</code>`,
+            "",
+            `📱 <b>رقم التواصل:</b> ${escapeHtml(phone)}`
+        ].join("\n");
+
+        const formData = new FormData();
+        formData.append("chat_id", STORE_CONFIG.TELEGRAM_CHAT_ID);
+        formData.append("photo", receiptFile);
+        formData.append("caption", caption);
+        formData.append("parse_mode", "HTML");
+
+        try {
+            const url = `https://api.telegram.org/bot${STORE_CONFIG.TELEGRAM_BOT_TOKEN}/sendPhoto`;
+            const response = await fetch(url, {
+                method: "POST",
+                body: formData
+            });
+
+            if (response.ok) {
+                statusMsg.className = "status-msg";
+                statusMsg.style.backgroundColor = "rgba(16, 185, 129, 0.2)";
+                statusMsg.style.color = "#6ee7b7";
+                statusMsg.innerText = "✅ تم إرسال طلبك وإيصال الدفع بنجاح! سيتم التنفيذ خلال ساعة إلى 6 ساعات كحد أقصى.";
+                document.getElementById("orderForm").reset();
+                document.getElementById("receiptPreviewBox").classList.add("hidden");
+                document.getElementById("receiptPreviewImg").src = "";
+                updateFormUI();
+            } else {
+                throw new Error("Telegram Photo API Error");
+            }
+        } catch (error) {
+            statusMsg.className = "status-msg";
+            statusMsg.style.backgroundColor = "rgba(239, 68, 68, 0.2)";
+            statusMsg.style.color = "#fecaca";
+            statusMsg.innerText = "❌ حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.";
+        } finally {
+            statusMsg.classList.remove("hidden");
+            submitBtn.disabled = false;
+            submitBtn.innerText = "تأكيد وإرسال الطلب";
+        }
+    });
+
+    updateFormUI();
+</script>
+
+</body>
+</html>
