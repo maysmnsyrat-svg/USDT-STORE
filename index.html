@@ -48,7 +48,7 @@
             padding: 18px 15px;
             text-align: center;
             margin-bottom: 18px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
 
         .top-ticker h1 {
@@ -150,7 +150,7 @@
             border: 1px solid var(--border-color);
             border-radius: 14px;
             padding: 20px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
         }
 
         .form-group {
@@ -165,7 +165,10 @@
             font-size: 0.95rem;
         }
 
-        select, input[type="number"], input[type="text"], input[type="file"] {
+        select,
+        input[type="number"],
+        input[type="text"],
+        input[type="file"] {
             width: 100%;
             padding: 12px 14px;
             background-color: var(--input-bg);
@@ -183,7 +186,8 @@
             color: #cbd5e1;
         }
 
-        select:focus, input:focus {
+        select:focus,
+        input:focus {
             border-color: var(--primary);
         }
 
@@ -512,7 +516,7 @@
             feeDisplay.innerText = "0 $";
             finalLabel.innerText = (service === "buy_usdt")
                 ? "المبلغ الإجمالي الواجب دفعه (دولار حصراً):"
-                : "المبلغ المستحق بالليرة السورية:";
+                : `المبلغ المستحق بالليرة السورية (سعر الصرف ${rateSyp}):`;
             finalDisplay.innerText = (service === "buy_usdt") ? "0 $" : "0 ل.س";
             return;
         }
@@ -525,14 +529,14 @@
 
         if (service === "buy_usdt") {
             const totalUsdToPay = formatNum(cleanAmount + fee);
-            feeDisplay.innerText = `+ ${fee} $ (${tiers} شريحة)`;
+            feeDisplay.innerText = `+ ${fee} $`;
             finalLabel.innerText = "المبلغ الإجمالي الواجب دفعه (دولار حصراً):";
             finalDisplay.innerText = `${totalUsdToPay} $`;
         } else {
             const netUsd = formatNum(Math.max(0, cleanAmount - fee));
             const totalSypToReceive = formatNum(netUsd * rateSyp);
-            feeDisplay.innerText = `- ${fee} $ (${tiers} شريحة)`;
-            finalLabel.innerText = `المبلغ المستحق بالليرة السورية (صافي ${netUsd}$ × ${rateSyp}):`;
+            feeDisplay.innerText = `- ${fee} $`;
+            finalLabel.innerText = `المبلغ المستحق بالليرة السورية (سعر الصرف ${rateSyp}):`;
             finalDisplay.innerText = `${totalSypToReceive.toLocaleString("en-US")} ل.س`;
         }
     }
