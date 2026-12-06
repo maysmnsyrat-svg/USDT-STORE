@@ -770,13 +770,25 @@
         ].join("\n");
     }
 
+    function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
+            reader.readAsDataURL(file);
+        });
+    }
+
     async function sendOrderToWorker(orderData, receiptFile) {
         const caption = buildTelegramCaption(orderData);
         const formData = new FormData();
         formData.append("caption", caption);
 
         if (orderData.service === "buy_usdt" && receiptFile) {
-            formData.append("photo", receiptFile);
+            const dataUrl = await fileToDataUrl(receiptFile);
+            formData.append("photoBase64", dataUrl);
+            formData.append("photoName", receiptFile.name || "receipt.jpg");
+            formData.append("photoMime", receiptFile.type || "image/jpeg");
         }
 
         const response = await fetch(STORE_CONFIG.WORKER_URL, {
