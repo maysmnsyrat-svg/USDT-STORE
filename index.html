@@ -486,8 +486,7 @@
         BUY_RATE_SYP: 14300,
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
-        TELEGRAM_BOT_TOKEN: "9096713080:AAEhwhJ9bitYHv6KoMmwLzauaNbsnwxE9CY",
-        TELEGRAM_CHAT_ID: "8420130136",
+        WORKER_URL: "https://YOUR-WORKER-SUBDOMAIN.workers.dev",
         WALLET_BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8",
         WALLET_TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
         SHAMCASH_ACCOUNT: "6a652c5d4786bcc452b5dd4fa54e03ef",
@@ -557,12 +556,6 @@
             previewBox.classList.add("hidden");
             previewImg.src = "";
         }
-    }
-
-    function isSellWishMoney() {
-        const service = document.getElementById("serviceType").value;
-        const sellMethod = document.getElementById("sellMethod").value;
-        return service === "sell_usdt" && sellMethod === "wishmoney_usd";
     }
 
     function updateFormUI() {
@@ -777,32 +770,18 @@
         ].join("\n");
     }
 
-    async function sendOrderToTelegram(orderData, receiptFile) {
+    async function sendOrderToWorker(orderData, receiptFile) {
         const caption = buildTelegramCaption(orderData);
-        const baseUrl = `https://api.telegram.org/bot${STORE_CONFIG.TELEGRAM_BOT_TOKEN}`;
+        const formData = new FormData();
+        formData.append("caption", caption);
 
         if (orderData.service === "buy_usdt" && receiptFile) {
-            const formData = new FormData();
-            formData.append("chat_id", STORE_CONFIG.TELEGRAM_CHAT_ID);
             formData.append("photo", receiptFile);
-            formData.append("caption", caption);
-            formData.append("parse_mode", "HTML");
-
-            const response = await fetch(`${baseUrl}/sendPhoto`, {
-                method: "POST",
-                body: formData
-            });
-            return response.json();
         }
 
-        const response = await fetch(`${baseUrl}/sendMessage`, {
+        const response = await fetch(STORE_CONFIG.WORKER_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                chat_id: STORE_CONFIG.TELEGRAM_CHAT_ID,
-                text: caption,
-                parse_mode: "HTML"
-            })
+            body: formData
         });
         return response.json();
     }
@@ -850,7 +829,7 @@
         submitBtn.innerText = "جاري إرسال الطلب...";
 
         try {
-            const result = await sendOrderToTelegram({
+            const result = await sendOrderToWorker({
                 service: breakdown.service,
                 sellMethod: breakdown.sellMethod,
                 network,
