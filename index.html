@@ -64,23 +64,6 @@
             font-size: 0.98rem;
             font-weight: 600;
             color: #a7f3d0;
-            margin-bottom: 10px;
-        }
-
-        .rates-container {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .rate-badge {
-            background: rgba(0, 0, 0, 0.35);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: #6ee7b7;
         }
 
         .alert {
@@ -151,6 +134,7 @@
             border-radius: 14px;
             padding: 20px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            margin-bottom: 18px;
         }
 
         .form-group {
@@ -190,6 +174,28 @@
         select:focus,
         input:focus {
             border-color: var(--primary);
+        }
+
+        .field-hint {
+            margin-top: 6px;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+
+        .field-hint.valid {
+            color: #6ee7b7;
+        }
+
+        .field-hint.invalid {
+            color: #fca5a5;
+        }
+
+        .input-invalid {
+            border-color: var(--danger-border) !important;
+        }
+
+        .input-valid {
+            border-color: var(--primary) !important;
         }
 
         .wishmoney-box {
@@ -348,6 +354,118 @@
             border: 1px solid var(--danger-border);
             color: #fecaca;
         }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .history-header h2 {
+            font-size: 1.1rem;
+            color: #f8fafc;
+        }
+
+        .btn-clear-history {
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            padding: 6px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .btn-clear-history:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .history-empty {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            text-align: center;
+            padding: 14px 8px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .history-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .order-code-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-code {
+            font-family: monospace;
+            font-weight: bold;
+            color: #7dd3fc;
+            font-size: 0.95rem;
+        }
+
+        .btn-mini-copy {
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .btn-mini-copy:hover {
+            background: #475569;
+        }
+
+        .order-badge {
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fde68a;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+        }
+
+        .history-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+            flex-wrap: wrap;
+        }
+
+        .history-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
     </style>
 </head>
 <body>
@@ -356,9 +474,6 @@
     <div class="top-ticker">
         <h1 id="storeTitle">USDT STORE</h1>
         <div class="store-subtitle" id="storeSubtitle">بوابتك لعالم العملات الرقمية</div>
-        <div class="rates-container">
-            <div class="rate-badge">سعر صرف بيع USDT (ليرة سورية): <span id="displayBuyRate">14300</span> ل.س</div>
-        </div>
     </div>
 
     <div class="alert alert-info">
@@ -434,7 +549,8 @@
 
             <div class="form-group" id="standardReceiveGroup">
                 <label for="clientReceiveInput" id="clientReceiveLabel">عنوان محفظة USDT الخاصة بك لاستلام الرصيد:</label>
-                <input type="text" id="clientReceiveInput" placeholder="أدخل عنوان المحفظة أو رقم حساب شام كاش بدقة" required>
+                <input type="text" id="clientReceiveInput" placeholder="أدخل عنوان المحفظة أو رقم حساب شام كاش بدقة" required oninput="validateReceiveField()">
+                <div class="field-hint hidden" id="receiveHint"></div>
             </div>
 
             <div class="wishmoney-box hidden" id="wishMoneySection">
@@ -476,6 +592,14 @@
             <div id="statusMsg" class="status-msg hidden"></div>
         </form>
     </div>
+
+    <div class="card" id="orderHistoryCard">
+        <div class="history-header">
+            <h2>📋 آخر طلباتي</h2>
+            <button type="button" class="btn-clear-history" id="clearHistoryBtn" onclick="clearOrderHistory()">مسح السجل</button>
+        </div>
+        <div id="orderHistoryContainer"></div>
+    </div>
 </div>
 
 <script>
@@ -483,7 +607,7 @@
         STORE_NAME: "USDT STORE",
         STORE_SUBTITLE: "بوابتك لعالم العملات الرقمية",
         MIN_AMOUNT: 15,
-        BUY_RATE_SYP: 14300,
+        BUY_RATE_SYP: 15300,
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
         WORKER_URL: "https://script.google.com/macros/s/AKfycbzRzv_KenUOO7QICFlN6BRS_xnATdb8iEPgYMvOZQh-qft-SmAmSa2JLSlMCi9TQXbyjw/exec",
@@ -491,388 +615,21 @@
         WALLET_TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
         SHAMCASH_ACCOUNT: "6a652c5d4786bcc452b5dd4fa54e03ef",
         SUPPORT_PHONE: "0993123253",
-        SUPPORT_WHATSAPP_INTL: "963993123253"
+        SUPPORT_WHATSAPP_INTL: "963993123253",
+        HISTORY_STORAGE_KEY: "usdt_store_orders_v1",
+        MAX_HISTORY_ITEMS: 10
+    };
+
+    const WALLET_PATTERNS = {
+        BEP20: /^0x[a-fA-F0-9]{40}$/,
+        TRC20: /^T[1-9A-HJ-NP-Za-km-z]{33}$/
     };
 
     document.getElementById("storeTitle").innerText = STORE_CONFIG.STORE_NAME;
     document.getElementById("storeSubtitle").innerText = STORE_CONFIG.STORE_SUBTITLE;
-    document.getElementById("displayBuyRate").innerText = STORE_CONFIG.BUY_RATE_SYP;
     document.getElementById("amountInput").min = STORE_CONFIG.MIN_AMOUNT;
     document.getElementById("amountInput").placeholder = `الحد الأدنى ${STORE_CONFIG.MIN_AMOUNT}$`;
     document.getElementById("supportPhoneDisplay").innerText = STORE_CONFIG.SUPPORT_PHONE;
     document.getElementById("supportWhatsappLink").href = `https://wa.me/${STORE_CONFIG.SUPPORT_WHATSAPP_INTL}`;
 
-    function formatNum(num) {
-        return Number(num.toFixed(2));
-    }
-
-    function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-    }
-
-    function showStatus(message, isSuccess) {
-        const statusEl = document.getElementById("statusMsg");
-        statusEl.textContent = message;
-        statusEl.className = `status-msg ${isSuccess ? "status-success" : "status-error"}`;
-    }
-
-    function previewReceiptImage() {
-        const fileInput = document.getElementById("receiptImageInput");
-        const previewBox = document.getElementById("receiptPreviewBox");
-        const previewImg = document.getElementById("receiptPreviewImg");
-
-        if (fileInput.files && fileInput.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                previewImg.src = e.target.result;
-                previewBox.classList.remove("hidden");
-            };
-            reader.readAsDataURL(fileInput.files[0]);
-        } else {
-            previewImg.src = "";
-            previewBox.classList.add("hidden");
-        }
-    }
-
-    function toggleReceiptSection(show) {
-        const receiptGroup = document.getElementById("receiptGroup");
-        const receiptInput = document.getElementById("receiptImageInput");
-        const previewBox = document.getElementById("receiptPreviewBox");
-        const previewImg = document.getElementById("receiptPreviewImg");
-
-        if (show) {
-            receiptGroup.classList.remove("hidden");
-            receiptGroup.style.display = "block";
-            receiptInput.required = true;
-        } else {
-            receiptGroup.classList.add("hidden");
-            receiptGroup.style.display = "none";
-            receiptInput.required = false;
-            receiptInput.value = "";
-            previewBox.classList.add("hidden");
-            previewImg.src = "";
-        }
-    }
-
-    function updateFormUI() {
-        const service = document.getElementById("serviceType").value;
-        const network = document.getElementById("networkType").value;
-        const sellMethodGroup = document.getElementById("sellMethodGroup");
-        const sellMethod = document.getElementById("sellMethod").value;
-        const amountLabel = document.getElementById("amountLabel");
-        const sendToTitle = document.getElementById("sendToTitle");
-        const merchantAccount = document.getElementById("merchantAccountDisplay");
-        const standardReceiveGroup = document.getElementById("standardReceiveGroup");
-        const clientReceiveLabel = document.getElementById("clientReceiveLabel");
-        const clientReceiveInput = document.getElementById("clientReceiveInput");
-        const wishMoneySection = document.getElementById("wishMoneySection");
-        const wishTransferType = document.getElementById("wishTransferType");
-        const wishMobileNumber = document.getElementById("wishMobileNumber");
-        const wishFullName = document.getElementById("wishFullName");
-
-        if (service === "buy_usdt") {
-            sellMethodGroup.classList.add("hidden");
-            wishMoneySection.classList.add("hidden");
-            wishTransferType.required = false;
-            wishMobileNumber.required = false;
-            wishFullName.required = false;
-
-            standardReceiveGroup.classList.remove("hidden");
-            clientReceiveInput.required = true;
-
-            amountLabel.innerText = `الكمية التي تريد شراءها (USDT - ${network}):`;
-            sendToTitle.innerText = "حوّل المبلغ (دولار حصراً) إلى حساب شام كاش الخاص بنا:";
-            merchantAccount.value = STORE_CONFIG.SHAMCASH_ACCOUNT;
-            clientReceiveLabel.innerText = `عنوان محفظة USDT (${network}) الخاصة بك لاستلام الرصيد:`;
-            clientReceiveInput.placeholder = `ألصق عنوان محفظة ${network} هنا وتأكد من تطابق الشبكة`;
-            toggleReceiptSection(true);
-        } else {
-            sellMethodGroup.classList.remove("hidden");
-            amountLabel.innerText = `الكمية التي تريد بيعها (USDT - ${network}):`;
-            sendToTitle.innerText = `حوّل كمية USDT إلى عنوان محفظتنا (${network}) التالي:`;
-            merchantAccount.value = (network === "BEP20") ? STORE_CONFIG.WALLET_BEP20 : STORE_CONFIG.WALLET_TRC20;
-            toggleReceiptSection(false);
-
-            if (sellMethod === "wishmoney_usd") {
-                standardReceiveGroup.classList.add("hidden");
-                clientReceiveInput.required = false;
-                clientReceiveInput.value = "";
-
-                wishMoneySection.classList.remove("hidden");
-                wishTransferType.required = true;
-                wishMobileNumber.required = true;
-                wishFullName.required = true;
-            } else {
-                wishMoneySection.classList.add("hidden");
-                wishTransferType.required = false;
-                wishMobileNumber.required = false;
-                wishFullName.required = false;
-
-                standardReceiveGroup.classList.remove("hidden");
-                clientReceiveInput.required = true;
-                clientReceiveLabel.innerText = "حساب شام كاش الخاص بك لاستلام المبلغ (ليرة سورية حصراً):";
-                clientReceiveInput.placeholder = "أدخل عنوان/رقم حساب شام كاش الخاص بك لاستلام الليرة السورية";
-            }
-        }
-
-        calculateOrder();
-    }
-
-    function getOrderBreakdown() {
-        const service = document.getElementById("serviceType").value;
-        const sellMethod = document.getElementById("sellMethod").value;
-        const amount = parseFloat(document.getElementById("amountInput").value);
-        const rateSyp = STORE_CONFIG.BUY_RATE_SYP;
-
-        if (isNaN(amount) || amount <= 0) {
-            return {
-                service,
-                sellMethod,
-                valid: false,
-                cleanAmount: 0,
-                fee: 0,
-                netUsd: 0,
-                totalUsdToPay: 0,
-                totalSypToReceive: 0
-            };
-        }
-
-        const tiers = Math.ceil(amount / STORE_CONFIG.TIER_STEP);
-        const fee = formatNum(tiers * STORE_CONFIG.FEE_PER_TIER);
-        const cleanAmount = formatNum(amount);
-        const totalUsdToPay = formatNum(cleanAmount + fee);
-        const netUsd = formatNum(Math.max(0, cleanAmount - fee));
-        const totalSypToReceive = formatNum(netUsd * rateSyp);
-
-        return {
-            service,
-            sellMethod,
-            valid: true,
-            cleanAmount,
-            fee,
-            netUsd,
-            totalUsdToPay,
-            totalSypToReceive
-        };
-    }
-
-    function calculateOrder() {
-        const breakdown = getOrderBreakdown();
-        const baseDisplay = document.getElementById("baseAmountDisplay");
-        const feeDisplay = document.getElementById("feeDisplay");
-        const finalLabel = document.getElementById("finalActionLabel");
-        const finalDisplay = document.getElementById("finalTotalDisplay");
-
-        if (!breakdown.valid) {
-            baseDisplay.innerText = "0 $";
-            feeDisplay.innerText = "0 $";
-            if (breakdown.service === "buy_usdt") {
-                finalLabel.innerText = "المبلغ الإجمالي الواجب دفعه (دولار حصراً):";
-                finalDisplay.innerText = "0 $";
-            } else if (breakdown.sellMethod === "wishmoney_usd") {
-                finalLabel.innerText = "المبلغ المستحق بالدولار عبر ويش موني:";
-                finalDisplay.innerText = "0 $";
-            } else {
-                finalLabel.innerText = "المبلغ المستحق بالليرة السورية:";
-                finalDisplay.innerText = "0 ل.س";
-            }
-            return;
-        }
-
-        baseDisplay.innerText = `${breakdown.cleanAmount} $`;
-
-        if (breakdown.service === "buy_usdt") {
-            feeDisplay.innerText = `+ ${breakdown.fee} $`;
-            finalLabel.innerText = "المبلغ الإجمالي الواجب دفعه (دولار حصراً):";
-            finalDisplay.innerText = `${breakdown.totalUsdToPay} $`;
-        } else if (breakdown.sellMethod === "wishmoney_usd") {
-            feeDisplay.innerText = `- ${breakdown.fee} $`;
-            finalLabel.innerText = "المبلغ المستحق بالدولار عبر ويش موني:";
-            finalDisplay.innerText = `${breakdown.netUsd} $`;
-        } else {
-            feeDisplay.innerText = `- ${breakdown.fee} $`;
-            finalLabel.innerText = "المبلغ المستحق بالليرة السورية:";
-            finalDisplay.innerText = `${breakdown.totalSypToReceive.toLocaleString("en-US")} ل.س`;
-        }
-    }
-
-    function fallbackCopyText(value) {
-        const tempInput = document.createElement("textarea");
-        tempInput.value = value;
-        tempInput.setAttribute("readonly", "");
-        tempInput.style.position = "fixed";
-        tempInput.style.opacity = "0";
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempInput);
-    }
-
-    function copyTextValue(value) {
-        if (!value) return;
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(value)
-                .then(() => alert("تم النسخ بنجاح: " + value))
-                .catch(() => {
-                    fallbackCopyText(value);
-                    alert("تم النسخ بنجاح: " + value);
-                });
-        } else {
-            fallbackCopyText(value);
-            alert("تم النسخ بنجاح: " + value);
-        }
-    }
-
-    function copyAccount() {
-        const accountValue = document.getElementById("merchantAccountDisplay").value;
-        copyTextValue(accountValue);
-    }
-
-    function copySupportPhone() {
-        copyTextValue(STORE_CONFIG.SUPPORT_PHONE);
-    }
-
-    function buildTelegramCaption(orderData) {
-        let serviceText = "شراء USDT (الدفع دولار شام كاش)";
-        let finalLine = `💵 <b>المبلغ الواجب دفعه:</b> ${orderData.totalUsdToPay} $`;
-        const extraLines = [];
-
-        if (orderData.service === "sell_usdt") {
-            if (orderData.sellMethod === "wishmoney_usd") {
-                serviceText = "بيع USDT (الاستلام دولار أمريكي عبر ويش موني)";
-                finalLine = `💵 <b>المبلغ المستحق للعميل (ويش موني):</b> ${orderData.netUsd} $`;
-                extraLines.push(`🔄 <b>نوع الحوالة:</b> ${escapeHtml(orderData.wishTransferType)}`);
-                extraLines.push(`📱 <b>رقم الموبايل:</b> <code>${escapeHtml(orderData.wishMobileNumber)}</code>`);
-                extraLines.push(`👤 <b>الاسم الكامل (ويش موني):</b> <b>${escapeHtml(orderData.wishFullName)}</b>`);
-            } else {
-                serviceText = "بيع USDT (الاستلام ليرة سورية شام كاش)";
-                finalLine = `🇱🇸 <b>المبلغ المستحق للعميل:</b> ${orderData.totalSypToReceive.toLocaleString("en-US")} ل.س (سعر الصرف: ${STORE_CONFIG.BUY_RATE_SYP})`;
-                extraLines.push(`📥 <b>حساب شام كاش للاستلام:</b> <code>${escapeHtml(orderData.clientReceive)}</code>`);
-            }
-        } else {
-            extraLines.push(`📥 <b>عنوان محفظة الاستلام:</b> <code>${escapeHtml(orderData.clientReceive)}</code>`);
-        }
-
-        return [
-            `🆕 <b>طلب جديد - ${escapeHtml(STORE_CONFIG.STORE_NAME)}</b>`,
-            `📌 <b>نوع العملية:</b> ${escapeHtml(serviceText)}`,
-            `🌐 <b>الشبكة:</b> ${escapeHtml(orderData.network)}`,
-            `💰 <b>الكمية الأساسية:</b> ${orderData.cleanAmount} USDT`,
-            `⚙️ <b>العمولة:</b> ${orderData.fee} $`,
-            finalLine,
-            ...extraLines,
-            `📞 <b>رقم التواصل:</b> <code>${escapeHtml(orderData.clientPhone)}</code>`
-        ].join("\n");
-    }
-
-    function fileToDataUrl(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
-            reader.readAsDataURL(file);
-        });
-    }
-
-    async function sendOrderToWorker(orderData, receiptFile) {
-        const caption = buildTelegramCaption(orderData);
-        const formData = new FormData();
-        formData.append("caption", caption);
-
-        if (orderData.service === "buy_usdt" && receiptFile) {
-            const dataUrl = await fileToDataUrl(receiptFile);
-            formData.append("photoBase64", dataUrl);
-            formData.append("photoName", receiptFile.name || "receipt.jpg");
-            formData.append("photoMime", receiptFile.type || "image/jpeg");
-        }
-
-        const response = await fetch(STORE_CONFIG.WORKER_URL, {
-            method: "POST",
-            body: formData
-        });
-        return response.json();
-    }
-
-    document.getElementById("orderForm").addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const breakdown = getOrderBreakdown();
-        const network = document.getElementById("networkType").value;
-        const clientReceive = document.getElementById("clientReceiveInput").value.trim();
-        const clientPhone = document.getElementById("clientPhone").value.trim();
-        const wishTransferType = document.getElementById("wishTransferType").value;
-        const wishMobileNumber = document.getElementById("wishMobileNumber").value.trim();
-        const wishFullName = document.getElementById("wishFullName").value.trim();
-        const receiptInput = document.getElementById("receiptImageInput");
-        const receiptFile = receiptInput.files && receiptInput.files[0] ? receiptInput.files[0] : null;
-        const submitBtn = document.getElementById("submitBtn");
-
-        if (!breakdown.valid || breakdown.cleanAmount < STORE_CONFIG.MIN_AMOUNT) {
-            showStatus(`الحد الأدنى للعملية هو ${STORE_CONFIG.MIN_AMOUNT}$`, false);
-            return;
-        }
-
-        if (!clientPhone) {
-            showStatus("يرجى إدخال رقم الواتساب / التليجرام للتواصل.", false);
-            return;
-        }
-
-        if (breakdown.service === "sell_usdt" && breakdown.sellMethod === "wishmoney_usd") {
-            if (!wishTransferType || !wishMobileNumber || !wishFullName) {
-                showStatus("يرجى تعبئة جميع بيانات ويش موني (نوع الحوالة، رقم الموبايل، الاسم الكامل).", false);
-                return;
-            }
-        } else if (!clientReceive) {
-            showStatus("يرجى تعبئة عنوان أو حساب الاستلام بدقة.", false);
-            return;
-        }
-
-        if (breakdown.service === "buy_usdt" && !receiptFile) {
-            showStatus("يرجى إرفاق صورة إيصال الدفع في شام كاش.", false);
-            return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.innerText = "جاري إرسال الطلب...";
-
-        try {
-            const result = await sendOrderToWorker({
-                service: breakdown.service,
-                sellMethod: breakdown.sellMethod,
-                network,
-                cleanAmount: breakdown.cleanAmount,
-                fee: breakdown.fee,
-                netUsd: breakdown.netUsd,
-                totalUsdToPay: breakdown.totalUsdToPay,
-                totalSypToReceive: breakdown.totalSypToReceive,
-                clientReceive,
-                wishTransferType,
-                wishMobileNumber,
-                wishFullName,
-                clientPhone
-            }, receiptFile);
-
-            if (result && result.ok) {
-                showStatus("تم إرسال طلبك بنجاح! ستتم مراجعته خلال فترة تتراوح بين ساعة و6 ساعات.", true);
-                event.target.reset();
-                updateFormUI();
-            } else {
-                showStatus("تعذر إرسال الطلب إلى تليجرام. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.", false);
-            }
-        } catch (err) {
-            showStatus("حدث خطأ في الاتصال أثناء إرسال الطلب. تحقق من الإنترنت وحاول مجدداً.", false);
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "تأكيد وإرسال الطلب";
-        }
-    });
-
-    updateFormUI();
-</script>
-</body>
-</html>
+    function 
