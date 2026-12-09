@@ -342,6 +342,7 @@
             border-radius: 8px;
             text-align: center;
             font-weight: bold;
+            word-break: break-word;
         }
 
         .status-success {
@@ -1211,7 +1212,23 @@
             method: "POST",
             body: formData
         });
-        return response.json();
+
+        const rawText = await response.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (parseErr) {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 180) || "استجابة غير صالحة من الخادم"}`);
+            }
+            throw new Error(`رد غير صالح من الخادم (ليس JSON): ${rawText.slice(0, 180)}`);
+        }
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${data.description || data.error || "فشل من الخادم"}`);
+        }
+
+        return data;
     }
 
     document.getElementById("orderForm").addEventListener("submit", async function(event) {
@@ -1290,10 +1307,13 @@
                 updateFormUI();
                 showStatus(`تم إرسال طلبك بنجاح! رقم الطلب: ${orderId} — ستتم مراجعته خلال فترة تتراوح بين ساعة و6 ساعات.`, true);
             } else {
-                showStatus("تعذر إرسال الطلب إلى تليجرام. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.", false);
+                const serverMsg = (result && (result.description || result.error || result.message)) || "رد غير متوقع من الخادم";
+                showStatus(`تعذر إرسال الطلب إلى تليجرام (${serverMsg}). يرجى المحاولة مرة أخرى أو التواصل مع الدعم.`, false);
             }
         } catch (err) {
-            showStatus("حدث خطأ في الاتصال أثناء إرسال الطلب. تحقق من الإنترنت وحاول مجدداً.", false);
+            console.error("Order submit error:", err);
+            const errDetail = err && err.message ? err.message : String(err);
+            showStatus(`سبب الفشل: ${errDetail}`, false);
         } finally {
             submitBtn.disabled = false;
             submitBtn.innerText = "تأكيد وإرسال الطلب";
