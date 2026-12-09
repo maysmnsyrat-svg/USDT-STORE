@@ -187,7 +187,8 @@
         }
 
         .field-hint.invalid {
-            color: #fca5a5;
+            color: #f87171;
+            font-weight: 600;
         }
 
         .input-invalid {
@@ -419,6 +420,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            flex-wrap: wrap;
         }
 
         .order-code {
@@ -443,6 +445,21 @@
             background: #475569;
         }
 
+        .btn-confirm-order {
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: bold;
+        }
+
+        .btn-confirm-order:hover {
+            background: rgba(16, 185, 129, 0.28);
+        }
+
         .order-badge {
             font-size: 0.8rem;
             font-weight: bold;
@@ -451,6 +468,12 @@
             background: rgba(245, 158, 11, 0.18);
             color: #fde68a;
             border: 1px solid rgba(245, 158, 11, 0.45);
+        }
+
+        .order-badge.confirmed {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.5);
         }
 
         .history-meta {
@@ -521,7 +544,8 @@
 
             <div class="form-group">
                 <label for="amountInput" id="amountLabel">الكمية المطلوبة (USDT):</label>
-                <input type="number" id="amountInput" placeholder="الحد الأدنى 15$" min="15" step="any" required oninput="calculateOrder()">
+                <input type="number" id="amountInput" placeholder="الحد الأدنى للشراء 50 USDT" min="50" step="any" required oninput="handleAmountChange()">
+                <div class="field-hint hidden" id="amountHint"></div>
             </div>
 
             <div class="summary-box">
@@ -606,7 +630,7 @@
     const STORE_CONFIG = {
         STORE_NAME: "USDT STORE",
         STORE_SUBTITLE: "بوابتك لعالم العملات الرقمية",
-        MIN_AMOUNT: 15,
+        MIN_AMOUNT: 50,
         BUY_RATE_SYP: 15300,
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
@@ -628,9 +652,42 @@
     document.getElementById("storeTitle").innerText = STORE_CONFIG.STORE_NAME;
     document.getElementById("storeSubtitle").innerText = STORE_CONFIG.STORE_SUBTITLE;
     document.getElementById("amountInput").min = STORE_CONFIG.MIN_AMOUNT;
-    document.getElementById("amountInput").placeholder = `الحد الأدنى ${STORE_CONFIG.MIN_AMOUNT}$`;
+    document.getElementById("amountInput").placeholder = `الحد الأدنى للشراء ${STORE_CONFIG.MIN_AMOUNT} USDT`;
     document.getElementById("supportPhoneDisplay").innerText = STORE_CONFIG.SUPPORT_PHONE;
     document.getElementById("supportWhatsappLink").href = `https://wa.me/${STORE_CONFIG.SUPPORT_WHATSAPP_INTL}`;
+
+    function validateAmountInput() {
+        const inputEl = document.getElementById("amountInput");
+        const hintEl = document.getElementById("amountHint");
+        const rawVal = inputEl.value.trim();
+
+        inputEl.classList.remove("input-invalid", "input-valid");
+        hintEl.classList.remove("valid", "invalid");
+
+        if (!rawVal) {
+            hintEl.classList.add("hidden");
+            hintEl.textContent = "";
+            return false;
+        }
+
+        const numVal = parseFloat(rawVal);
+        if (!Number.isFinite(numVal) || numVal < STORE_CONFIG.MIN_AMOUNT) {
+            inputEl.classList.add("input-invalid");
+            hintEl.classList.remove("hidden");
+            hintEl.classList.add("invalid");
+            hintEl.textContent = "الحد الأدنى للشراء 50 USDT";
+            return false;
+        }
+
+        hintEl.classList.add("hidden");
+        hintEl.textContent = "";
+        return true;
+    }
+
+    function handleAmountChange() {
+        validateAmountInput();
+        calculateOrder();
+    }
 
     function isValidWalletAddress(address, network) {
         const cleanAddr = String(address || "").trim();
@@ -750,6 +807,7 @@
                 network: orderData.network,
                 amount: formatDisplayNum(orderData.cleanAmount),
                 status: "قيد المراجعة (1–6 ساعات)",
+                confirmed: false,
                 createdAt: new Date().toLocaleString("ar-SY", {
                     year: "numeric",
                     month: "2-digit",
@@ -762,6 +820,24 @@
             const updated = [entry, ...current.filter(item => item.orderId !== entry.orderId)]
                 .slice(0, STORE_CONFIG.MAX_HISTORY_ITEMS);
 
+            localStorage.setItem(STORE_CONFIG.HISTORY_STORAGE_KEY, JSON.stringify(updated));
+            renderOrderHistory();
+        } catch (e) {}
+    }
+
+    function confirmOrderInHistory(orderId) {
+        try {
+            const current = loadOrderHistory();
+            const updated = current.map(order => {
+                if (order.orderId === orderId) {
+                    return {
+                        ...order,
+                        confirmed: true,
+                        status: "مؤكدة / تم الإرسال"
+                    };
+                }
+                return order;
+            });
             localStorage.setItem(STORE_CONFIG.HISTORY_STORAGE_KEY, JSON.stringify(updated));
             renderOrderHistory();
         } catch (e) {}
@@ -788,21 +864,29 @@
         clearBtn.classList.remove("hidden");
         container.innerHTML = `
             <div class="history-list">
-                ${orders.map(order => `
-                    <div class="history-item">
-                        <div class="history-top">
-                            <div class="order-code-wrap">
-                                <span class="order-code">${escapeHtml(order.orderId)}</span>
-                                <button type="button" class="btn-mini-copy" onclick="copyTextValue('${escapeHtml(order.orderId)}')">نسخ الرقم</button>
+                ${orders.map(order => {
+                    const isConfirmed = Boolean(order.confirmed);
+                    const badgeText = isConfirmed ? "مؤكدة / تم الإرسال" : escapeHtml(order.status);
+                    return `
+                        <div class="history-item">
+                            <div class="history-top">
+                                <div class="order-code-wrap">
+                                    <span class="order-code">${escapeHtml(order.orderId)}</span>
+                                    <button type="button" class="btn-mini-copy" onclick="copyTextValue('${escapeHtml(order.orderId)}')">نسخ الرقم</button>
+                                    ${!isConfirmed
+                                        ? `<button type="button" class="btn-confirm-order" onclick="confirmOrderInHistory('${escapeHtml(order.orderId)}')">تأكيد المعاملة</button>`
+                                        : ""
+                                    }
+                                </div>
+                                <span class="order-badge ${isConfirmed ? "confirmed" : ""}">${badgeText}</span>
                             </div>
-                            <span class="order-badge">${escapeHtml(order.status)}</span>
+                            <div class="history-meta">
+                                <span>${escapeHtml(order.serviceLabel)} — <strong>${escapeHtml(order.amount)} USDT</strong> (${escapeHtml(order.network)})</span>
+                                <span class="history-time">${escapeHtml(order.createdAt)}</span>
+                            </div>
                         </div>
-                        <div class="history-meta">
-                            <span>${escapeHtml(order.serviceLabel)} — <strong>${escapeHtml(order.amount)} USDT</strong> (${escapeHtml(order.network)})</span>
-                            <span class="history-time">${escapeHtml(order.createdAt)}</span>
-                        </div>
-                    </div>
-                `).join("")}
+                    `;
+                }).join("")}
             </div>
         `;
     }
@@ -930,6 +1014,7 @@
             }
         }
 
+        validateAmountInput();
         validateReceiveField();
         calculateOrder();
     }
@@ -1144,7 +1229,8 @@
         const submitBtn = document.getElementById("submitBtn");
 
         if (!breakdown.valid || breakdown.cleanAmount < STORE_CONFIG.MIN_AMOUNT) {
-            showStatus(`الحد الأدنى للعملية هو ${STORE_CONFIG.MIN_AMOUNT}$`, false);
+            validateAmountInput();
+            showStatus("الحد الأدنى للشراء 50 USDT", false);
             return;
         }
 
