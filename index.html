@@ -32,6 +32,22 @@
           <input type="number" id="amountUsdt" min="40" step="0.01" placeholder="الحد الأدنى 40 دولار (USDT)" required />
         </div>
 
+        <div class="calc-box">
+          <div class="calc-row">
+            <span>العمولة ($6 لكل $100):</span>
+            <span id="feeAmount">$0.00 USDT</span>
+          </div>
+          <div class="calc-row">
+            <span>ملخص العملية:</span>
+            <span id="payoutSummary">—</span>
+          </div>
+          <div class="calc-row total">
+            <span id="totalLabel">الإجمالي / المستحق:</span>
+            <span id="totalPayable">—</span>
+          </div>
+          <div id="currencyRuleNote" style="margin-top:8px;font-size:0.85rem;color:#fbbf24;font-weight:600;"></div>
+        </div>
+
         <div class="field">
           <label for="networkSelect">الشبكة (Network)</label>
           <select id="networkSelect">
@@ -75,8 +91,7 @@
           <div class="field">
             <label for="payoutMethod">طريقة استلام المبلغ</label>
             <select id="payoutMethod">
-              <option value="shamcash">شام كاش (بالليرة السورية SYL)</option>
-              <option value="wish">ويش موني (بالدولار USD)</option>
+              <option value="shamcash">شام كاش (بالليرة السورية حصراً)</option>
             </select>
           </div>
 
@@ -107,21 +122,6 @@
             <div id="sellPreviewBox" class="preview-box hidden">
               <img id="sellPreviewImg" alt="معاينة صورة الإيصال" />
             </div>
-          </div>
-        </div>
-
-        <div class="calc-box">
-          <div class="calc-row">
-            <span>العمولة ($6 لكل $100):</span>
-            <span id="feeAmount">$0.00 USDT</span>
-          </div>
-          <div class="calc-row">
-            <span>ملخص العملية:</span>
-            <span id="payoutSummary">—</span>
-          </div>
-          <div class="calc-row total">
-            <span>الإجمالي / المستحق:</span>
-            <span id="totalPayable">—</span>
           </div>
         </div>
 
