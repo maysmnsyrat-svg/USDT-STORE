@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 40;
   const feePer100 = Number(cfg.FEE_PER_100_USDT) || 6;
   const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "6a652c5d4786bcc452b5dd4fa54e03ef";
+  const shamcashBuyName = "رحاب زكريا النصيرات";
   const wallets = cfg.WALLETS || {
     TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
     BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8"
@@ -48,6 +49,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusMsg = document.getElementById("statusMsg");
   const historyListEl = document.getElementById("historyList");
   const supportLinkEl = document.getElementById("supportLink");
+
+  let buyNameEl = document.getElementById("shamcashAccountNameDisplay");
+  if (!buyNameEl && walletAddrEl && walletAddrEl.parentElement) {
+    buyNameEl = document.createElement("div");
+    buyNameEl.id = "shamcashAccountNameDisplay";
+    buyNameEl.style.marginTop = "4px";
+    buyNameEl.style.marginBottom = "8px";
+    buyNameEl.style.fontSize = "0.9rem";
+    buyNameEl.style.fontWeight = "600";
+    buyNameEl.style.color = "#6ee7b7";
+    walletAddrEl.insertAdjacentElement("afterend", buyNameEl);
+  }
 
   if (amountInput) {
     amountInput.min = String(minAmount);
@@ -94,11 +107,19 @@ document.addEventListener("DOMContentLoaded", () => {
       if (walletAddrEl) {
         walletAddrEl.textContent = shamcashBuyAddr;
       }
+      if (buyNameEl) {
+        buyNameEl.textContent = `اسم الحساب: ${shamcashBuyName}`;
+        buyNameEl.classList.remove("hidden");
+      }
       if (qrBoxEl && qrImgEl) {
         qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shamcashBuyAddr)}`;
         qrBoxEl.classList.remove("hidden");
       }
     } else {
+      if (buyNameEl) {
+        buyNameEl.textContent = "";
+        buyNameEl.classList.add("hidden");
+      }
       if (qrBoxEl) {
         qrBoxEl.classList.add("hidden");
       }
@@ -405,6 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `العمولة: $${fee.toFixed(2)} USDT\n` +
         `الإجمالي المطلوب: ${totalSyp.toLocaleString("en-US")} ل.س (${totalUsdt.toFixed(2)} USDT)\n` +
         `عنوان شام كاش المحوّل إليه: ${shamcashBuyAddr}\n` +
+        `اسم حساب شام كاش: ${shamcashBuyName}\n` +
         `الشبكة: ${network}\n` +
         `عنوان محفظة العميل (${network}): ${destWallet}\n` +
         `رقم واتساب للتواصل: ${whatsappContact}\n` +
