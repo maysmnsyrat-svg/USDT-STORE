@@ -635,9 +635,8 @@
         BUY_RATE_SYP: 15300,
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
-        // ضع هنا توكن بوت تليجرام ومعرف الشات أو القناة (مثال: "-1001234567890" أو معرف حسابك)
-        TELEGRAM_BOT_TOKEN: "PUT_YOUR_BOT_TOKEN_HERE",
-        TELEGRAM_CHAT_ID: "PUT_YOUR_CHAT_ID_HERE",
+        TELEGRAM_BOT_TOKEN: "9096713080:AAEFMDzEF5HDLZ9rataF4G9v3feALOhsjMY",
+        TELEGRAM_CHAT_ID: "8420130136",
         WALLET_BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8",
         WALLET_TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
         SHAMCASH_ACCOUNT: "6a652c5d4786bcc452b5dd4fa54e03ef",
@@ -1199,11 +1198,6 @@
     async function sendOrderToTelegram(orderData, receiptFile) {
         const token = STORE_CONFIG.TELEGRAM_BOT_TOKEN;
         const chatId = STORE_CONFIG.TELEGRAM_CHAT_ID;
-
-        if (!token || token.includes("PUT_YOUR_BOT_TOKEN") || !chatId || chatId.includes("PUT_YOUR_CHAT_ID")) {
-            throw new Error("يرجى وضع TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID داخل STORE_CONFIG.");
-        }
-
         const caption = buildTelegramCaption(orderData);
 
         if (orderData.service === "buy_usdt" && receiptFile) {
