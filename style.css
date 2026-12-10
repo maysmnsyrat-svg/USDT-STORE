@@ -8,6 +8,7 @@
   --accent: #10b981;
   --accent-hover: #059669;
   --danger: #ef4444;
+  --warning: #f59e0b;
 }
 
 * {
@@ -58,6 +59,29 @@ body {
   border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 600;
+}
+
+.notice-box {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.notice-box p {
+  margin-bottom: 6px;
+}
+
+.notice-box p:last-child {
+  margin-bottom: 0;
+}
+
+.notice-title {
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 4px;
 }
 
 .card {
@@ -232,6 +256,24 @@ body {
   padding: 10px 12px;
   margin-top: 10px;
   font-size: 0.88rem;
+}
+
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.badge-pending {
+  color: #facc15;
+  font-weight: 700;
+}
+
+.badge-done {
+  color: #6ee7b7;
+  font-weight: 700;
 }
 
 .support-footer {
