@@ -14,6 +14,12 @@
       <div id="rateBadge" class="rate-badge">جاري تحميل سعر الصرف...</div>
     </header>
 
+    <div class="notice-box">
+      <div class="notice-title">تنبيه وإخلاء مسؤولية مهم:</div>
+      <p>إرسال عنوان شبكة مختلف عن الشبكة المطلوبة سيؤدي إلى خسارة الأموال بشكل نهائي، يرجى التدقيق في اختيار نوع الشبكة والعنوان المرسل.</p>
+      <p>المدة المطلوبة لإجراء المعاملات: من ساعة إلى 6 ساعات.</p>
+    </div>
+
     <main class="card">
       <div class="mode-switch">
         <button type="button" id="buyModeBtn" class="mode-btn active">شراء USDT</button>
@@ -23,7 +29,7 @@
       <form id="orderForm">
         <div class="field">
           <label for="amountUsdt">الكمية (USDT)</label>
-          <input type="number" id="amountUsdt" min="40" step="0.01" placeholder="الحد الأدنى 40 USDT" required />
+          <input type="number" id="amountUsdt" min="40" step="0.01" placeholder="الحد الأدنى 40 دولار (USDT)" required />
         </div>
 
         <div class="field">
@@ -120,8 +126,8 @@
     </main>
 
     <section class="card">
-      <h3>آخر الطلبات على هذا الجهاز</h3>
-      <div id="recentOrders"></div>
+      <h3>سجل المعاملات</h3>
+      <div id="historyList"></div>
     </section>
 
     <footer class="support-footer">
