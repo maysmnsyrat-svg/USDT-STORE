@@ -326,12 +326,6 @@
             background-color: var(--primary-hover);
         }
 
-        .btn-submit:disabled {
-            background-color: #475569;
-            color: #94a3b8;
-            cursor: not-allowed;
-        }
-
         .hidden {
             display: none !important;
         }
@@ -635,8 +629,6 @@
         BUY_RATE_SYP: 15300,
         FEE_PER_TIER: 6,
         TIER_STEP: 100,
-        WORKER_URL: "https://script.google.com/macros/s/AKfycbzRzv_KenUOO7QICFlN6BRS_xnATdb8iEPgYMvOZQh-qft-SmAmSa2JLSlMCi9TQXbyjw/exec",
-        REQUEST_TIMEOUT_MS: 25000,
         WALLET_BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8",
         WALLET_TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
         SHAMCASH_ACCOUNT: "6a652c5d4786bcc452b5dd4fa54e03ef",
@@ -1136,119 +1128,7 @@
         copyTextValue(STORE_CONFIG.SUPPORT_PHONE);
     }
 
-    function buildTelegramCaption(orderData) {
-        let serviceText = "شراء USDT (الدفع دولار شام كاش)";
-        let finalLine = `💵 <b>المبلغ الواجب دفعه:</b> ${formatDisplayNum(orderData.totalUsdToPay)} $`;
-        const extraLines = [];
-
-        if (orderData.service === "sell_usdt") {
-            if (orderData.sellMethod === "wishmoney_usd") {
-                serviceText = "بيع USDT (الاستلام دولار أمريكي عبر ويش موني)";
-                finalLine = `💵 <b>المبلغ المستحق للعميل (ويش موني):</b> ${formatDisplayNum(orderData.netUsd)} $`;
-                extraLines.push(`🔄 <b>نوع الحوالة:</b> ${escapeHtml(orderData.wishTransferType)}`);
-                extraLines.push(`📱 <b>رقم الموبايل:</b> <code>${escapeHtml(orderData.wishMobileNumber)}</code>`);
-                extraLines.push(`👤 <b>الاسم الكامل (ويش موني):</b> <b>${escapeHtml(orderData.wishFullName)}</b>`);
-            } else {
-                serviceText = "بيع USDT (الاستلام ليرة سورية شام كاش)";
-                finalLine = `🇱🇸 <b>المبلغ المستحق للعميل:</b> ${formatDisplayNum(orderData.totalSypToReceive)} ل.س (سعر الصرف: ${STORE_CONFIG.BUY_RATE_SYP.toLocaleString("en-US")})`;
-                extraLines.push(`📥 <b>حساب شام كاش للاستلام:</b> <code>${escapeHtml(orderData.clientReceive)}</code>`);
-            }
-        } else {
-            extraLines.push(`📥 <b>عنوان محفظة الاستلام:</b> <code>${escapeHtml(orderData.clientReceive)}</code>`);
-        }
-
-        return [
-            `🆕 <b>طلب جديد - ${escapeHtml(STORE_CONFIG.STORE_NAME)}</b>`,
-            `🧾 <b>رقم الطلب:</b> <code>${escapeHtml(orderData.orderId)}</code>`,
-            `📌 <b>نوع العملية:</b> ${escapeHtml(serviceText)}`,
-            `🌐 <b>الشبكة:</b> ${escapeHtml(orderData.network)}`,
-            `💰 <b>الكمية الأساسية:</b> ${formatDisplayNum(orderData.cleanAmount)} USDT`,
-            `⚙️ <b>العمولة:</b> ${formatDisplayNum(orderData.fee)} $`,
-            finalLine,
-            ...extraLines,
-            `📞 <b>رقم التواصل:</b> <code>${escapeHtml(orderData.clientPhone)}</code>`
-        ].join("\n");
-    }
-
-    function compressReceiptFile(file, maxWidth = 900, quality = 0.72) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-                const img = new Image();
-                img.onload = () => {
-                    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-                    const canvas = document.createElement("canvas");
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    resolve({
-                        dataUrl: canvas.toDataURL("image/jpeg", quality),
-                        mime: "image/jpeg",
-                        name: (file.name || "receipt").replace(/\.[^.]+$/, "") + ".jpg"
-                    });
-                };
-                img.onerror = () => reject(new Error("تعذر معالجة الصورة"));
-                img.src = reader.result;
-            };
-            reader.onerror = () => reject(new Error("تعذر قراءة الصورة"));
-            reader.readAsDataURL(file);
-        });
-    }
-
-    async function sendOrderToWorker(orderData, receiptFile) {
-        const caption = buildTelegramCaption(orderData);
-        const params = new URLSearchParams();
-        params.append("caption", caption);
-        params.append("orderId", orderData.orderId);
-
-        if (orderData.service === "buy_usdt" && receiptFile) {
-            const compressed = await compressReceiptFile(receiptFile);
-            params.append("photoBase64", compressed.dataUrl);
-            params.append("photoName", compressed.name);
-            params.append("photoMime", compressed.mime);
-        }
-
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), STORE_CONFIG.REQUEST_TIMEOUT_MS);
-
-        try {
-            const response = await fetch(STORE_CONFIG.WORKER_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-                },
-                body: params.toString(),
-                signal: controller.signal
-            });
-
-            const rawText = await response.text();
-            let data = null;
-            try {
-                data = JSON.parse(rawText);
-            } catch (parseErr) {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 180) || "استجابة غير صالحة من الخادم"}`);
-                }
-                throw new Error(`رد غير صالح من الخادم (ليس JSON): ${rawText.slice(0, 180)}`);
-            }
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${data.description || data.error || "فشل من الخادم"}`);
-            }
-
-            return data;
-        } catch (err) {
-            if (err && err.name === "AbortError") {
-                throw new Error("انتهت مهلة الاتصال بسكربت جوجل (تأكد من نشر السكربت كـ Web App بصلاحية Anyone).");
-            }
-            throw err;
-        } finally {
-            clearTimeout(timeoutId);
-        }
-    }
-
-    document.getElementById("orderForm").addEventListener("submit", async function(event) {
+    document.getElementById("orderForm").addEventListener("submit", function(event) {
         event.preventDefault();
 
         const breakdown = getOrderBreakdown();
@@ -1260,7 +1140,6 @@
         const wishFullName = document.getElementById("wishFullName").value.trim();
         const receiptInput = document.getElementById("receiptImageInput");
         const receiptFile = receiptInput.files && receiptInput.files[0] ? receiptInput.files[0] : null;
-        const submitBtn = document.getElementById("submitBtn");
 
         if (!breakdown.valid || breakdown.cleanAmount < STORE_CONFIG.MIN_AMOUNT) {
             validateAmountInput();
@@ -1295,9 +1174,6 @@
         }
 
         const orderId = generateOrderId();
-        submitBtn.disabled = true;
-        submitBtn.innerText = "جاري إرسال الطلب...";
-
         const orderPayload = {
             orderId,
             service: breakdown.service,
@@ -1315,26 +1191,10 @@
             clientPhone
         };
 
-        try {
-            const result = await sendOrderToWorker(orderPayload, receiptFile);
-
-            if (result && result.ok) {
-                saveOrderToHistory(orderPayload);
-                event.target.reset();
-                updateFormUI();
-                showStatus(`تم إرسال طلبك بنجاح! رقم الطلب: ${orderId} — ستتم مراجعته خلال فترة تتراوح بين ساعة و6 ساعات.`, true);
-            } else {
-                const serverMsg = (result && (result.description || result.error || result.message)) || "رد غير متوقع من الخادم";
-                showStatus(`تعذر إرسال الطلب إلى تليجرام (${serverMsg}). يرجى المحاولة مرة أخرى أو التواصل مع الدعم.`, false);
-            }
-        } catch (err) {
-            console.error("Order submit error:", err);
-            const errDetail = err && err.message ? err.message : String(err);
-            showStatus(`سبب الفشل: ${errDetail}`, false);
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.innerText = "تأكيد وإرسال الطلب";
-        }
+        saveOrderToHistory(orderPayload);
+        event.target.reset();
+        updateFormUI();
+        showStatus(`تم تسجيل طلبك بنجاح! رقم الطلب: ${orderId} — ستتم مراجعته خلال فترة تتراوح بين ساعة و6 ساعات.`, true);
     });
 
     updateFormUI();
