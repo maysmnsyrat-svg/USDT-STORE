@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const botToken = (cfg.TELEGRAM_BOT_TOKEN || "").trim();
   const chatId = (cfg.TELEGRAM_CHAT_ID || "").trim();
+  const gasWebhookUrl = (cfg.GAS_WEBHOOK_URL || "").trim();
   const supportPhone = cfg.SUPPORT_PHONE || "";
   const whatsappNumber = cfg.WHATSAPP_NUMBER || "";
 
@@ -43,12 +44,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const payoutSummaryEl = document.getElementById("payoutSummary");
   const orderForm = document.getElementById("orderForm");
   const statusMsg = document.getElementById("statusMsg");
-  const recentOrdersEl = document.getElementById("recentOrders");
+  const historyListEl = document.getElementById("historyList");
   const supportLinkEl = document.getElementById("supportLink");
 
   if (amountInput) {
     amountInput.min = String(minAmount);
-    amountInput.placeholder = `الحد الأدنى ${minAmount} USDT`;
+    amountInput.placeholder = `الحد الأدنى ${minAmount} دولار (USDT)`;
   }
 
   if (rateBadge) {
@@ -179,35 +180,115 @@ document.addEventListener("DOMContentLoaded", () => {
     statusMsg.textContent = text;
   }
 
-  function renderRecentOrders() {
-    if (!recentOrdersEl) return;
-    const saved = JSON.parse(localStorage.getItem("usdt_store_orders") || "[]");
+  function getSavedTransactions() {
+    return JSON.parse(localStorage.getItem("usdt_store_transactions") || "[]");
+  }
+
+  function setSavedTransactions(list) {
+    localStorage.setItem("usdt_store_transactions", JSON.stringify(list.slice(0, 30)));
+  }
+
+  function renderTransactionHistory() {
+    if (!historyListEl) return;
+    const saved = getSavedTransactions();
     if (!saved.length) {
-      recentOrdersEl.innerHTML = "";
+      historyListEl.innerHTML = "<p style='color:var(--muted);font-size:0.9rem;'>لا توجد معاملات مسجلة بعد.</p>";
       return;
     }
-    recentOrdersEl.innerHTML = saved
-      .slice(0, 5)
-      .map(
-        (o) => `
-      <div class="order-item">
-        <strong>#${o.id}</strong> — ${o.typeLabel} | <b>${o.amount} USDT</b><br>
-        <span>${o.summary}</span> • <small>${o.time}</small>
-      </div>
-    `
-      )
+
+    historyListEl.innerHTML = saved
+      .map((o) => {
+        const isDone = o.status === "done";
+        const statusHtml = isDone
+          ? `<span class="badge-done">تم اتمام المعاملة</span>`
+          : `<span class="badge-pending">قيد المراجعة</span>`;
+        return `
+          <div class="order-item">
+            <div class="order-top">
+              <strong>#${o.id} — ${o.typeLabel} | ${o.amount} USDT</strong>
+              ${statusHtml}
+            </div>
+            <div>${o.summary}</div>
+            <small style="color:var(--muted);">${o.time}</small>
+          </div>
+        `;
+      })
       .join("");
   }
 
-  async function sendTelegramNotification(messageText, photoFile) {
+  async function syncStatusesFromBot() {
+    const saved = getSavedTransactions();
+    const pendingOrders = saved.filter((o) => o.status !== "done");
+    if (!pendingOrders.length) return;
+
+    try {
+      let completedIds = [];
+
+      if (gasWebhookUrl) {
+        const res = await fetch(`${gasWebhookUrl}?action=completed_orders`);
+        const data = await res.json();
+        if (Array.isArray(data.completed)) {
+          completedIds = data.completed;
+        }
+      } else if (botToken) {
+        const res = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates`);
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.result)) {
+          for (const upd of data.result) {
+            const cbData = upd.callback_query?.data || "";
+            if (cbData.startsWith("complete:")) {
+              completedIds.push(cbData.replace("complete:", "").trim());
+            }
+          }
+        }
+      }
+
+      if (completedIds.length) {
+        let changed = false;
+        const updated = saved.map((item) => {
+          if (completedIds.includes(item.id) && item.status !== "done") {
+            changed = true;
+            return { ...item, status: "done" };
+          }
+          return item;
+        });
+        if (changed) {
+          setSavedTransactions(updated);
+          renderTransactionHistory();
+        }
+      }
+    } catch {
+      // تجاهل أخطاء المزامنة الخلفية بهدوء
+    }
+  }
+
+  async function sendTelegramNotification(messageText, photoFile, orderId, quickCopyText) {
     if (!botToken || !chatId) {
       throw new Error("إعدادات بوت تيليغرام غير مكتملة في config.js");
     }
 
+    const fullMessage =
+      `${messageText}\n\n` +
+      `📋 نسخ سريع لرقم الطلب وبيانات العميل:\n` +
+      `<code>${quickCopyText}</code>`;
+
+    const replyMarkup = JSON.stringify({
+      inline_keyboard: [
+        [
+          {
+            text: "✅ اتمام المعاملة",
+            callback_data: `complete:${orderId}`
+          }
+        ]
+      ]
+    });
+
     if (photoFile) {
       const formData = new FormData();
       formData.append("chat_id", chatId);
-      formData.append("caption", messageText);
+      formData.append("caption", fullMessage);
+      formData.append("parse_mode", "HTML");
+      formData.append("reply_markup", replyMarkup);
       formData.append("photo", photoFile);
 
       const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
@@ -224,7 +305,18 @@ document.addEventListener("DOMContentLoaded", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: chatId,
-        text: messageText
+        text: fullMessage,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: "✅ اتمام المعاملة",
+                callback_data: `complete:${orderId}`
+              }
+            ]
+          ]
+        }
       })
     });
     const data = await res.json();
@@ -258,8 +350,8 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
 
     const amount = parseFloat(amountInput?.value) || 0;
-    if (amount < minAmount) {
-      showStatus("err", `الحد الأدنى للشراء والبيع هو ${minAmount} دولار (USDT).`);
+    if (isNaN(amount) || amount < minAmount) {
+      showStatus("err", `تنبيه: الحد الأدنى للشراء والبيع هو ${minAmount} دولار (USDT). يرجى إدخال مبلغ ${minAmount}$ أو أكثر.`);
       return;
     }
 
@@ -270,6 +362,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let detailsText = "";
     let summaryText = "";
+    let quickCopyText = "";
     let receiptFile = null;
 
     if (mode === "buy") {
@@ -293,6 +386,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const totalUsdt = amount + fee;
       const totalSyp = Math.round(totalUsdt * sypRate);
       summaryText = `الدفع: ${totalSyp.toLocaleString("en-US")} ل.س (${totalUsdt.toFixed(2)} USDT)`;
+      quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | الشبكة: ${network} | المحفظة: ${destWallet} | واتساب: ${whatsappContact}`;
       detailsText =
         `🟢 طلب شراء USDT جديد\n` +
         `رقم الطلب: ${orderId}\n` +
@@ -329,6 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
         summaryText = `استلام: $${netUsdt.toFixed(2)} (ويش موني)`;
+        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | ويش موني: ${wishName} - ${wishNumber} | واتساب: ${whatsappContact}`;
         detailsText =
           `🔵 طلب بيع USDT جديد (ويش موني)\n` +
           `رقم الطلب: ${orderId}\n` +
@@ -349,6 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const sypTotal = Math.round(netUsdt * sypRate);
         summaryText = `استلام: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش)`;
+        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | شام كاش: ${shamAddress} | واتساب: ${whatsappContact}`;
         detailsText =
           `🟡 طلب بيع USDT جديد (شام كاش)\n` +
           `رقم الطلب: ${orderId}\n` +
@@ -366,18 +462,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       showStatus("ok", "جاري إرسال الطلب...");
-      await sendTelegramNotification(detailsText, receiptFile);
+      await sendTelegramNotification(detailsText, receiptFile, orderId, quickCopyText);
 
-      const saved = JSON.parse(localStorage.getItem("usdt_store_orders") || "[]");
+      const saved = getSavedTransactions();
       saved.unshift({
         id: orderId,
         typeLabel: mode === "buy" ? "شراء USDT" : "بيع USDT",
         amount: amount.toFixed(2),
         summary: summaryText,
-        time: timeStr
+        time: timeStr,
+        status: "pending"
       });
-      localStorage.setItem("usdt_store_orders", JSON.stringify(saved.slice(0, 20)));
-      renderRecentOrders();
+      setSavedTransactions(saved);
+      renderTransactionHistory();
 
       orderForm.reset();
       buyPreviewBox?.classList.add("hidden");
@@ -396,5 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateWalletAndLabels();
   updatePayoutFields();
   updateCalculations();
-  renderRecentOrders();
+  renderTransactionHistory();
+  syncStatusesFromBot();
+  setInterval(syncStatusesFromBot, 15000);
 });
