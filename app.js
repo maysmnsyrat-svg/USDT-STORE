@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const walletBoxTitle = document.getElementById("walletBoxTitle");
   const walletAddrEl = document.getElementById("walletAddress");
+  const buyNameEl = document.getElementById("shamcashAccountNameDisplay");
   const qrBoxEl = document.getElementById("shamcashQrBox");
   const qrImgEl = document.getElementById("shamcashQrImg");
   const copyWalletBtn = document.getElementById("copyWalletBtn");
@@ -49,18 +50,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusMsg = document.getElementById("statusMsg");
   const historyListEl = document.getElementById("historyList");
   const supportLinkEl = document.getElementById("supportLink");
-
-  let buyNameEl = document.getElementById("shamcashAccountNameDisplay");
-  if (!buyNameEl && walletAddrEl && walletAddrEl.parentElement) {
-    buyNameEl = document.createElement("div");
-    buyNameEl.id = "shamcashAccountNameDisplay";
-    buyNameEl.style.marginTop = "4px";
-    buyNameEl.style.marginBottom = "8px";
-    buyNameEl.style.fontSize = "0.9rem";
-    buyNameEl.style.fontWeight = "600";
-    buyNameEl.style.color = "#6ee7b7";
-    walletAddrEl.insertAdjacentElement("afterend", buyNameEl);
-  }
 
   if (amountInput) {
     amountInput.min = String(minAmount);
