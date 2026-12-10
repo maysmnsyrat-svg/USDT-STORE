@@ -38,6 +38,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const walletBoxTitle = document.getElementById("walletBoxTitle");
   const walletAddrEl = document.getElementById("walletAddress");
+  const qrBoxEl = document.getElementById("shamcashQrBox");
+  const qrImgEl = document.getElementById("shamcashQrImg");
   const copyWalletBtn = document.getElementById("copyWalletBtn");
   const feeAmountEl = document.getElementById("feeAmount");
   const totalPayableEl = document.getElementById("totalPayable");
@@ -92,19 +94,28 @@ document.addEventListener("DOMContentLoaded", () => {
       if (walletAddrEl) {
         walletAddrEl.textContent = shamcashBuyAddr;
       }
-    } else if (net === "TRC20") {
-      if (walletBoxTitle) {
-        walletBoxTitle.textContent = "يرجى ارسال USDT TRC20 الى عنوان محفظة المتجر التالية";
-      }
-      if (walletAddrEl) {
-        walletAddrEl.textContent = wallets.TRC20;
+      if (qrBoxEl && qrImgEl) {
+        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shamcashBuyAddr)}`;
+        qrBoxEl.classList.remove("hidden");
       }
     } else {
-      if (walletBoxTitle) {
-        walletBoxTitle.textContent = "يرجى ارسال USDT BEP20 الى عنوان محفظة المتجر التالية";
+      if (qrBoxEl) {
+        qrBoxEl.classList.add("hidden");
       }
-      if (walletAddrEl) {
-        walletAddrEl.textContent = wallets.BEP20;
+      if (net === "TRC20") {
+        if (walletBoxTitle) {
+          walletBoxTitle.textContent = "يرجى ارسال USDT TRC20 الى عنوان محفظة المتجر التالية";
+        }
+        if (walletAddrEl) {
+          walletAddrEl.textContent = wallets.TRC20;
+        }
+      } else {
+        if (walletBoxTitle) {
+          walletBoxTitle.textContent = "يرجى ارسال USDT BEP20 الى عنوان محفظة المتجر التالية";
+        }
+        if (walletAddrEl) {
+          walletAddrEl.textContent = wallets.BEP20;
+        }
       }
     }
   }
