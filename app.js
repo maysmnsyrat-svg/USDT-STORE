@@ -44,8 +44,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const qrImgEl = document.getElementById("shamcashQrImg");
   const copyWalletBtn = document.getElementById("copyWalletBtn");
   const feeAmountEl = document.getElementById("feeAmount");
+  const totalLabelEl = document.getElementById("totalLabel");
   const totalPayableEl = document.getElementById("totalPayable");
   const payoutSummaryEl = document.getElementById("payoutSummary");
+  const currencyRuleNoteEl = document.getElementById("currencyRuleNote");
   const orderForm = document.getElementById("orderForm");
   const statusMsg = document.getElementById("statusMsg");
   const historyListEl = document.getElementById("historyList");
@@ -139,24 +141,33 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (mode === "buy") {
-      const totalUsdt = amount > 0 ? amount + fee : 0;
-      const totalSyp = Math.round(totalUsdt * sypRate);
+      const totalUsd = amount > 0 ? amount + fee : 0;
+      if (totalLabelEl) {
+        totalLabelEl.textContent = "المبلغ المطلوب دفعه (بالدولار فقط):";
+      }
       if (totalPayableEl) {
-        totalPayableEl.textContent = `${totalSyp.toLocaleString("en-US")} ل.س (${totalUsdt.toFixed(2)} USDT)`;
+        totalPayableEl.textContent = `$${totalUsd.toFixed(2)} USD`;
       }
       if (payoutSummaryEl) {
         payoutSummaryEl.textContent = `ستستلم: ${amount.toFixed(2)} USDT`;
       }
+      if (currencyRuleNoteEl) {
+        currencyRuleNoteEl.textContent = "تنبيه: في حال الشراء يجب دفع شام كاش دولار حصراً وليس ليرة سورية.";
+      }
     } else {
       const netUsdt = Math.max(0, amount - fee);
-      const method = payoutMethodSelect ? payoutMethodSelect.value : "shamcash";
-      if (method === "wish") {
-        if (totalPayableEl) totalPayableEl.textContent = `$${netUsdt.toFixed(2)} USD (ويش موني)`;
-        if (payoutSummaryEl) payoutSummaryEl.textContent = `المستحق للعميل: $${netUsdt.toFixed(2)}`;
-      } else {
-        const sypTotal = Math.round(netUsdt * sypRate);
-        if (totalPayableEl) totalPayableEl.textContent = `${sypTotal.toLocaleString("en-US")} ل.س (شام كاش)`;
-        if (payoutSummaryEl) payoutSummaryEl.textContent = `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س`;
+      const sypTotal = Math.round(netUsdt * sypRate);
+      if (totalLabelEl) {
+        totalLabelEl.textContent = "المستحق للعميل (شام كاش ل.س حصراً):";
+      }
+      if (totalPayableEl) {
+        totalPayableEl.textContent = `${sypTotal.toLocaleString("en-US")} ل.س`;
+      }
+      if (payoutSummaryEl) {
+        payoutSummaryEl.textContent = `ستستلم على شام كاش: ${sypTotal.toLocaleString("en-US")} ل.س`;
+      }
+      if (currencyRuleNoteEl) {
+        currencyRuleNoteEl.textContent = "تنبيه: في حال البيع يتم الإرسال بالليرة السورية على حساب شام كاش حصراً.";
       }
     }
   }
@@ -172,9 +183,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updatePayoutFields() {
-    const method = payoutMethodSelect ? payoutMethodSelect.value : "shamcash";
-    wishFields?.classList.toggle("hidden", method !== "wish");
-    shamcashFields?.classList.toggle("hidden", method !== "shamcash");
+    if (payoutMethodSelect) {
+      payoutMethodSelect.value = "shamcash";
+    }
+    wishFields?.classList.add("hidden");
+    shamcashFields?.classList.remove("hidden");
     updateCalculations();
   }
 
@@ -404,16 +417,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const totalUsdt = amount + fee;
-      const totalSyp = Math.round(totalUsdt * sypRate);
-      summaryText = `الدفع: ${totalSyp.toLocaleString("en-US")} ل.س (${totalUsdt.toFixed(2)} USDT)`;
-      quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | الشبكة: ${network} | المحفظة: ${destWallet} | واتساب: ${whatsappContact}`;
+      const totalUsd = amount + fee;
+      summaryText = `الدفع: $${totalUsd.toFixed(2)} USD (شام كاش دولار حصراً)`;
+      quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | الدفع: $${totalUsd.toFixed(2)} USD | الشبكة: ${network} | المحفظة: ${destWallet} | واتساب: ${whatsappContact}`;
       detailsText =
-        `🟢 طلب شراء USDT جديد\n` +
+        `🟢 طلب شراء USDT جديد (شام كاش دولار حصراً)\n` +
         `رقم الطلب: ${orderId}\n` +
         `الكمية المطلوبة: ${amount.toFixed(2)} USDT\n` +
         `العمولة: $${fee.toFixed(2)} USDT\n` +
-        `الإجمالي المطلوب: ${totalSyp.toLocaleString("en-US")} ل.س (${totalUsdt.toFixed(2)} USDT)\n` +
+        `المبلغ المطلوب دفعه: $${totalUsd.toFixed(2)} USD (شام كاش دولار حصراً)\n` +
         `عنوان شام كاش المحوّل إليه: ${shamcashBuyAddr}\n` +
         `اسم حساب شام كاش: ${shamcashBuyName}\n` +
         `الشبكة: ${network}\n` +
@@ -421,7 +433,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `رقم واتساب للتواصل: ${whatsappContact}\n` +
         `الوقت: ${timeStr}`;
     } else {
-      const method = payoutMethodSelect?.value || "shamcash";
       const netUsdt = Math.max(0, amount - fee);
       const whatsappContact = document.getElementById("sellerWhatsapp")?.value.trim() || "";
       receiptFile = sellReceiptInput?.files?.[0] || null;
@@ -432,54 +443,26 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const storeWalletAddr = network === "TRC20" ? wallets.TRC20 : wallets.BEP20;
-
-      if (method === "wish") {
-        const wishName = document.getElementById("wishAccountName")?.value.trim() || "";
-        const wishNumber = document.getElementById("wishAccountNumber")?.value.trim() || "";
-        if (!wishName) {
-          showStatus("err", "يرجى إدخال اسم حساب ويش موني.");
-          return;
-        }
-        if (!wishNumber) {
-          showStatus("err", "يرجى إدخال رقم حساب ويش موني.");
-          return;
-        }
-        summaryText = `استلام: $${netUsdt.toFixed(2)} (ويش موني)`;
-        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | ويش موني: ${wishName} - ${wishNumber} | واتساب: ${whatsappContact}`;
-        detailsText =
-          `🔵 طلب بيع USDT جديد (ويش موني)\n` +
-          `رقم الطلب: ${orderId}\n` +
-          `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
-          `العمولة: $${fee.toFixed(2)} USDT\n` +
-          `المستحق للعميل: $${netUsdt.toFixed(2)}\n` +
-          `الشبكة المرسلة: ${network}\n` +
-          `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
-          `اسم حساب ويش موني: ${wishName}\n` +
-          `رقم حساب ويش موني: ${wishNumber}\n` +
-          `رقم واتساب للتواصل: ${whatsappContact}\n` +
-          `الوقت: ${timeStr}`;
-      } else {
-        const shamAddress = document.getElementById("shamcashAddress")?.value.trim() || "";
-        if (!shamAddress) {
-          showStatus("err", "يرجى ادخال عنوان شام كاش الخاص بك");
-          return;
-        }
-        const sypTotal = Math.round(netUsdt * sypRate);
-        summaryText = `استلام: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش)`;
-        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | شام كاش: ${shamAddress} | واتساب: ${whatsappContact}`;
-        detailsText =
-          `🟡 طلب بيع USDT جديد (شام كاش)\n` +
-          `رقم الطلب: ${orderId}\n` +
-          `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
-          `العمولة: $${fee.toFixed(2)} USDT\n` +
-          `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
-          `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س\n` +
-          `الشبكة المرسلة: ${network}\n` +
-          `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
-          `عنوان شام كاش الخاص بالعميل: ${shamAddress}\n` +
-          `رقم واتساب للتواصل: ${whatsappContact}\n` +
-          `الوقت: ${timeStr}`;
+      const shamAddress = document.getElementById("shamcashAddress")?.value.trim() || "";
+      if (!shamAddress) {
+        showStatus("err", "يرجى ادخال عنوان شام كاش الخاص بك");
+        return;
       }
+      const sypTotal = Math.round(netUsdt * sypRate);
+      summaryText = `استلام: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)`;
+      quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | المستحق: ${sypTotal.toLocaleString("en-US")} ل.س | شام كاش: ${shamAddress} | واتساب: ${whatsappContact}`;
+      detailsText =
+        `🟡 طلب بيع USDT جديد (شام كاش ل.س حصراً)\n` +
+        `رقم الطلب: ${orderId}\n` +
+        `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
+        `العمولة: $${fee.toFixed(2)} USDT\n` +
+        `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
+        `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)\n` +
+        `الشبكة المرسلة: ${network}\n` +
+        `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
+        `عنوان شام كاش الخاص بالعميل: ${shamAddress}\n` +
+        `رقم واتساب للتواصل: ${whatsappContact}\n` +
+        `الوقت: ${timeStr}`;
     }
 
     try {
