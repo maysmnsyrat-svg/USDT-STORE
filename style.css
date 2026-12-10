@@ -8,7 +8,6 @@
   --accent: #10b981;
   --accent-hover: #059669;
   --danger: #ef4444;
-  --warning: #f59e0b;
 }
 
 * {
@@ -85,7 +84,6 @@ body {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: 0.2s;
 }
 
 .mode-btn.active {
@@ -120,6 +118,18 @@ body {
 .field select:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.preview-box {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.preview-box img {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
 }
 
 .calc-box {
