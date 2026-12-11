@@ -136,8 +136,25 @@
     </section>
 
     <footer class="support-footer">
-      الدعم الفني: <a id="supportLink" href="#" target="_blank" rel="noopener">تواصل معنا</a>
+      <button type="button" id="openSupportChatBtn" class="support-btn">💬 الدعم الفني المباشر</button>
     </footer>
+  </div>
+
+  <div id="supportChatModal" class="chat-modal hidden">
+    <div class="chat-box">
+      <div class="chat-header">
+        <div>
+          <strong>الدعم الفني المباشر</strong>
+          <div id="supportSessionLabel" style="font-size:0.78rem;color:var(--muted);"></div>
+        </div>
+        <button type="button" id="closeSupportChatBtn" class="chat-close">✕</button>
+      </div>
+      <div id="supportChatMessages" class="chat-messages"></div>
+      <form id="supportChatForm" class="chat-input-row">
+        <input type="text" id="supportChatInput" placeholder="اكتب رسالتك للدعم الفني هنا..." required />
+        <button type="submit">إرسال</button>
+      </form>
+    </div>
   </div>
 
   <script src="config.js"></script>
