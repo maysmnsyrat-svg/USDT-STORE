@@ -12,8 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const botToken = (cfg.TELEGRAM_BOT_TOKEN || "").trim();
   const chatId = (cfg.TELEGRAM_CHAT_ID || "").trim();
   const gasWebhookUrl = (cfg.GAS_WEBHOOK_URL || "").trim();
-  const supportPhone = cfg.SUPPORT_PHONE || "";
-  const whatsappNumber = cfg.WHATSAPP_NUMBER || "";
 
   let mode = "buy";
 
@@ -51,7 +49,111 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderForm = document.getElementById("orderForm");
   const statusMsg = document.getElementById("statusMsg");
   const historyListEl = document.getElementById("historyList");
-  const supportLinkEl = document.getElementById("supportLink");
+
+  const openSupportChatBtn = document.getElementById("openSupportChatBtn");
+  const closeSupportChatBtn = document.getElementById("closeSupportChatBtn");
+  const supportChatModal = document.getElementById("supportChatModal");
+  const supportSessionLabel = document.getElementById("supportSessionLabel");
+  const supportChatMessages = document.getElementById("supportChatMessages");
+  const supportChatForm = document.getElementById("supportChatForm");
+  const supportChatInput = document.getElementById("supportChatInput");
+
+  function getSupportSessionId() {
+    let sid = localStorage.getItem("usdt_store_support_session");
+    if (!sid) {
+      sid = "SUP-" + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem("usdt_store_support_session", sid);
+    }
+    return sid;
+  }
+
+  const supportSessionId = getSupportSessionId();
+  if (supportSessionLabel) {
+    supportSessionLabel.textContent = `رقم الجلسة: ${supportSessionId}`;
+  }
+
+  function getChatHistory() {
+    return JSON.parse(localStorage.getItem("usdt_store_support_msgs") || "[]");
+  }
+
+  function saveChatHistory(list) {
+    localStorage.setItem("usdt_store_support_msgs", JSON.stringify(list.slice(-60)));
+  }
+
+  function renderChatMessages() {
+    if (!supportChatMessages) return;
+    const msgs = getChatHistory();
+    if (!msgs.length) {
+      supportChatMessages.innerHTML =
+        `<div class="msg-bubble msg-admin">أهلاً بك في الدعم الفني لمتجر USDT STORE. اكتب رسالتك وسنرد عليك هنا مباشرة.<span class="msg-time">الآن</span></div>`;
+      return;
+    }
+    supportChatMessages.innerHTML = msgs
+      .map((m) => `
+        <div class="msg-bubble ${m.sender === "user" ? "msg-user" : "msg-admin"}">
+          ${m.text}
+          <span class="msg-time">${m.time}</span>
+        </div>
+      `)
+      .join("");
+    supportChatMessages.scrollTop = supportChatMessages.scrollHeight;
+  }
+
+  openSupportChatBtn?.addEventListener("click", () => {
+    supportChatModal?.classList.remove("hidden");
+    if (openSupportChatBtn) {
+      openSupportChatBtn.textContent = "💬 الدعم الفني المباشر";
+    }
+    renderChatMessages();
+    syncFromBot();
+  });
+
+  closeSupportChatBtn?.addEventListener("click", () => {
+    supportChatModal?.classList.add("hidden");
+  });
+
+  supportChatModal?.addEventListener("click", (e) => {
+    if (e.target === supportChatModal) {
+      supportChatModal.classList.add("hidden");
+    }
+  });
+
+  supportChatForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = supportChatInput?.value.trim() || "";
+    if (!text || !botToken || !chatId) return;
+
+    const timeStr = new Date().toLocaleTimeString("ar-SY", { hour: "2-digit", minute: "2-digit" });
+    const msgs = getChatHistory();
+    msgs.push({
+      uid: "local-" + Date.now(),
+      sender: "user",
+      text,
+      time: timeStr
+    });
+    saveChatHistory(msgs);
+    renderChatMessages();
+    supportChatInput.value = "";
+
+    const telegramText =
+      `💬 <b>رسالة دعم فني [${supportSessionId}]</b>\n` +
+      `${text}\n\n` +
+      `↩️ <i>للرد على هذا العميل: اسحب هذه الرسالة لليسار (Reply) واكتب ردك.</i>`;
+
+    try {
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: telegramText,
+          parse_mode: "HTML"
+        })
+      });
+    } catch {
+      // تجاهل أخطاء الشبكة المؤقتة
+    }
+  });
 
   if (amountInput) {
     amountInput.min = String(minAmount);
@@ -60,14 +162,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (rateBadge) {
     rateBadge.textContent = `سعر الصرف اليوم: 1$ = ${sypRate.toLocaleString("en-US")} ل.س | الحد الأدنى: ${minAmount}$`;
-  }
-
-  if (supportLinkEl) {
-    const cleanPhone = (whatsappNumber || supportPhone || "").replace(/[^0-9]/g, "");
-    if (cleanPhone) {
-      supportLinkEl.href = `https://wa.me/${cleanPhone}`;
-      supportLinkEl.textContent = supportPhone || whatsappNumber;
-    }
   }
 
   function calcFee(usdt) {
@@ -250,10 +344,8 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  async function syncStatusesFromBot() {
+  async function syncFromBot() {
     const saved = getSavedTransactions();
-    const pendingOrders = saved.filter((o) => o.status !== "done");
-    if (!pendingOrders.length) return;
 
     try {
       let completedIds = [];
@@ -268,10 +360,47 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates`);
         const data = await res.json();
         if (data.ok && Array.isArray(data.result)) {
+          const chatMsgs = getChatHistory();
+          let chatChanged = false;
+
           for (const upd of data.result) {
             const cbData = upd.callback_query?.data || "";
             if (cbData.startsWith("complete:")) {
               completedIds.push(cbData.replace("complete:", "").trim());
+            }
+
+            const msg = upd.message;
+            if (msg && String(msg.chat?.id) === String(chatId) && msg.text) {
+              const repliedText = msg.reply_to_message?.text || "";
+              const isForThisSession =
+                repliedText.includes(`[${supportSessionId}]`) ||
+                msg.text.startsWith(`${supportSessionId}:`);
+
+              if (isForThisSession) {
+                const uid = `tg-${msg.message_id}`;
+                if (!chatMsgs.some((m) => m.uid === uid)) {
+                  const cleanReply = msg.text.replace(`${supportSessionId}:`, "").trim();
+                  const replyTime = new Date((msg.date || Date.now() / 1000) * 1000).toLocaleTimeString("ar-SY", {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  });
+                  chatMsgs.push({
+                    uid,
+                    sender: "admin",
+                    text: cleanReply,
+                    time: replyTime
+                  });
+                  chatChanged = true;
+                }
+              }
+            }
+          }
+
+          if (chatChanged) {
+            saveChatHistory(chatMsgs);
+            renderChatMessages();
+            if (openSupportChatBtn && supportChatModal?.classList.contains("hidden")) {
+              openSupportChatBtn.textContent = "💬 لديك رد جديد من الدعم الفني!";
             }
           }
         }
@@ -499,6 +628,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updatePayoutFields();
   updateCalculations();
   renderTransactionHistory();
-  syncStatusesFromBot();
-  setInterval(syncStatusesFromBot, 15000);
+  renderChatMessages();
+  syncFromBot();
+  setInterval(syncFromBot, 7000);
 });
