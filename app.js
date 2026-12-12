@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const cfg = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {};
-  const sypRate = Number(cfg.SYP_RATE) || 15475;
+  let sypRate = Number(cfg.SYP_RATE) || 15475;
+  const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 40;
   const feePer100 = Number(cfg.FEE_PER_100_USDT) || 6;
   const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "6a652c5d4786bcc452b5dd4fa54e03ef";
@@ -57,6 +58,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const supportChatMessages = document.getElementById("supportChatMessages");
   const supportChatForm = document.getElementById("supportChatForm");
   const supportChatInput = document.getElementById("supportChatInput");
+  const supportChatImage = document.getElementById("supportChatImage");
+  const supportAttachBtn = document.getElementById("supportAttachBtn");
+  const supportImagePreview = document.getElementById("supportImagePreview");
 
   function getSupportSessionId() {
     let sid = localStorage.getItem("usdt_store_support_session");
@@ -77,7 +81,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function saveChatHistory(list) {
-    localStorage.setItem("usdt_store_support_msgs", JSON.stringify(list.slice(-60)));
+    try {
+      localStorage.setItem("usdt_store_support_msgs", JSON.stringify(list.slice(-40)));
+    } catch {
+      const textOnly = list.slice(-25).map(({ imageData, ...rest }) => rest);
+      localStorage.setItem("usdt_store_support_msgs", JSON.stringify(textOnly));
+    }
   }
 
   function renderChatMessages() {
@@ -85,19 +94,50 @@ document.addEventListener("DOMContentLoaded", () => {
     const msgs = getChatHistory();
     if (!msgs.length) {
       supportChatMessages.innerHTML =
-        `<div class="msg-bubble msg-admin">أهلاً بك في الدعم الفني لمتجر USDT STORE. اكتب رسالتك وسنرد عليك هنا مباشرة.<span class="msg-time">الآن</span></div>`;
+        `<div class="msg-bubble msg-admin">أهلاً بك في الدعم الفني لمتجر USDT STORE. اكتب رسالتك أو أرفق صورة وسنرد عليك هنا مباشرة.<span class="msg-time">الآن</span></div>`;
       return;
     }
     supportChatMessages.innerHTML = msgs
-      .map((m) => `
-        <div class="msg-bubble ${m.sender === "user" ? "msg-user" : "msg-admin"}">
-          ${m.text}
-          <span class="msg-time">${m.time}</span>
-        </div>
-      `)
+      .map((m) => {
+        const imgHtml = m.imageData
+          ? `<img src="${m.imageData}" alt="صورة مرفقة" class="msg-img" />`
+          : "";
+        return `
+          <div class="msg-bubble ${m.sender === "user" ? "msg-user" : "msg-admin"}">
+            ${imgHtml}
+            ${m.text ? `<span>${m.text}</span>` : ""}
+            <span class="msg-time">${m.time}</span>
+          </div>
+        `;
+      })
       .join("");
     supportChatMessages.scrollTop = supportChatMessages.scrollHeight;
   }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+  }
+
+  supportAttachBtn?.addEventListener("click", () => {
+    supportChatImage?.click();
+  });
+
+  supportChatImage?.addEventListener("change", () => {
+    const file = supportChatImage.files?.[0];
+    if (!supportImagePreview) return;
+    if (file) {
+      supportImagePreview.textContent = `صورة مرفقة: ${file.name}`;
+      supportImagePreview.classList.remove("hidden");
+    } else {
+      supportImagePreview.textContent = "";
+      supportImagePreview.classList.add("hidden");
+    }
+  });
 
   openSupportChatBtn?.addEventListener("click", () => {
     supportChatModal?.classList.remove("hidden");
@@ -121,47 +161,93 @@ document.addEventListener("DOMContentLoaded", () => {
   supportChatForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = supportChatInput?.value.trim() || "";
-    if (!text || !botToken || !chatId) return;
+    const photoFile = supportChatImage?.files?.[0] || null;
+    if ((!text && !photoFile) || !botToken || !chatId) return;
 
     const timeStr = new Date().toLocaleTimeString("ar-SY", { hour: "2-digit", minute: "2-digit" });
+    const imageData = photoFile ? await fileToDataUrl(photoFile) : "";
     const msgs = getChatHistory();
     msgs.push({
       uid: "local-" + Date.now(),
       sender: "user",
-      text,
+      text: text || (photoFile ? "صورة مرفقة" : ""),
+      imageData,
       time: timeStr
     });
     saveChatHistory(msgs);
     renderChatMessages();
-    supportChatInput.value = "";
+
+    if (supportChatInput) supportChatInput.value = "";
+    if (supportChatImage) supportChatImage.value = "";
+    supportImagePreview?.classList.add("hidden");
+    if (supportImagePreview) supportImagePreview.textContent = "";
 
     const telegramText =
       `💬 <b>رسالة دعم فني [${supportSessionId}]</b>\n` +
-      `${text}\n\n` +
+      `${text || "إرفاق صورة من العميل"}\n\n` +
       `↩️ <i>للرد على هذا العميل: اسحب هذه الرسالة لليسار (Reply) واكتب ردك.</i>`;
 
     try {
-      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: telegramText,
-          parse_mode: "HTML"
-        })
-      });
+      if (photoFile) {
+        const formData = new FormData();
+        formData.append("chat_id", chatId);
+        formData.append("caption", telegramText);
+        formData.append("parse_mode", "HTML");
+        formData.append("photo", photoFile);
+        await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+          method: "POST",
+          body: formData
+        });
+      } else {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: telegramText,
+            parse_mode: "HTML"
+          })
+        });
+      }
     } catch {
       // تجاهل أخطاء الشبكة المؤقتة
     }
   });
 
+  function renderRateBadge() {
+    if (rateBadge) {
+      rateBadge.textContent = `سعر الصرف اليوم: 1$ = ${sypRate.toLocaleString("en-US")} ل.س | الحد الأدنى: ${minAmount}$`;
+    }
+  }
+
+  function parseRemoteSypRate(rawText) {
+    const match = rawText.match(/\bSYP_RATE\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (!match) return null;
+    const parsed = Number(match[1]);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  async function refreshRateFromGitHub() {
+    if (!remoteConfigUrl) return;
+    try {
+      const sep = remoteConfigUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${remoteConfigUrl}${sep}t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const rawText = await res.text();
+      const nextRate = parseRemoteSypRate(rawText);
+      if (nextRate && nextRate !== sypRate) {
+        sypRate = nextRate;
+        renderRateBadge();
+        updateCalculations();
+      }
+    } catch {
+      // يبقي على السعر المحلي عند انقطاع الشبكة
+    }
+  }
+
   if (amountInput) {
     amountInput.min = String(minAmount);
     amountInput.placeholder = `الحد الأدنى ${minAmount} دولار (USDT)`;
-  }
-
-  if (rateBadge) {
-    rateBadge.textContent = `سعر الصرف اليوم: 1$ = ${sypRate.toLocaleString("en-US")} ل.س | الحد الأدنى: ${minAmount}$`;
   }
 
   function calcFee(usdt) {
@@ -371,7 +457,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const msg = upd.message;
             if (msg && String(msg.chat?.id) === String(chatId) && msg.text) {
-              const repliedText = msg.reply_to_message?.text || "";
+              const repliedText =
+                msg.reply_to_message?.text || msg.reply_to_message?.caption || "";
               const isForThisSession =
                 repliedText.includes(`[${supportSessionId}]`) ||
                 msg.text.startsWith(`${supportSessionId}:`);
@@ -624,11 +711,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  renderRateBadge();
   updateWalletAndLabels();
   updatePayoutFields();
   updateCalculations();
   renderTransactionHistory();
   renderChatMessages();
+  refreshRateFromGitHub();
+  setInterval(refreshRateFromGitHub, 120000);
   syncFromBot();
   setInterval(syncFromBot, 7000);
 });
