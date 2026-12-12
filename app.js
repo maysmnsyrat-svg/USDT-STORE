@@ -456,25 +456,44 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const msg = upd.message;
-            if (msg && String(msg.chat?.id) === String(chatId) && msg.text) {
+            const incomingText = (msg?.text || msg?.caption || "").trim();
+            if (msg && String(msg.chat?.id) === String(chatId) && (incomingText || Array.isArray(msg.photo))) {
               const repliedText =
                 msg.reply_to_message?.text || msg.reply_to_message?.caption || "";
               const isForThisSession =
                 repliedText.includes(`[${supportSessionId}]`) ||
-                msg.text.startsWith(`${supportSessionId}:`);
+                incomingText.startsWith(`${supportSessionId}:`);
 
               if (isForThisSession) {
                 const uid = `tg-${msg.message_id}`;
                 if (!chatMsgs.some((m) => m.uid === uid)) {
-                  const cleanReply = msg.text.replace(`${supportSessionId}:`, "").trim();
+                  const cleanReply = incomingText.replace(`${supportSessionId}:`, "").trim();
                   const replyTime = new Date((msg.date || Date.now() / 1000) * 1000).toLocaleTimeString("ar-SY", {
                     hour: "2-digit",
                     minute: "2-digit"
                   });
+
+                  let adminImgUrl = "";
+                  if (Array.isArray(msg.photo) && msg.photo.length > 0) {
+                    const bestPhoto = msg.photo[msg.photo.length - 1];
+                    try {
+                      const fileRes = await fetch(
+                        `https://api.telegram.org/bot${botToken}/getFile?file_id=${encodeURIComponent(bestPhoto.file_id)}`
+                      );
+                      const fileData = await fileRes.json();
+                      if (fileData.ok && fileData.result?.file_path) {
+                        adminImgUrl = `https://api.telegram.org/file/bot${botToken}/${fileData.result.file_path}`;
+                      }
+                    } catch {
+                      // تجاهل خطأ جلب رابط الصورة المؤقت
+                    }
+                  }
+
                   chatMsgs.push({
                     uid,
                     sender: "admin",
-                    text: cleanReply,
+                    text: cleanReply || (adminImgUrl ? "صورة من الدعم الفني" : ""),
+                    imageData: adminImgUrl,
                     time: replyTime
                   });
                   chatChanged = true;
