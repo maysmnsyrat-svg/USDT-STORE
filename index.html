@@ -150,8 +150,11 @@
         <button type="button" id="closeSupportChatBtn" class="chat-close">✕</button>
       </div>
       <div id="supportChatMessages" class="chat-messages"></div>
+      <div id="supportImagePreview" class="chat-image-bar hidden"></div>
       <form id="supportChatForm" class="chat-input-row">
-        <input type="text" id="supportChatInput" placeholder="اكتب رسالتك للدعم الفني هنا..." required />
+        <input type="file" id="supportChatImage" accept="image/*" class="hidden" />
+        <button type="button" id="supportAttachBtn" class="chat-attach-btn" title="إرفاق صورة">📎</button>
+        <input type="text" id="supportChatInput" placeholder="اكتب رسالتك أو أرفق صورة..." />
         <button type="submit">إرسال</button>
       </form>
     </div>
