@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const botToken = (cfg.TELEGRAM_BOT_TOKEN || "").trim();
   const chatId = (cfg.TELEGRAM_CHAT_ID || "").trim();
   const gasWebhookUrl = (cfg.GAS_WEBHOOK_URL || "").trim();
+  const maintenanceNoticeText =
+    "يتم حاليا تحديث بيانات الموقع لتحسين تجربتكم شكرا لانتظاركم سنعود بعد قليل";
 
   let mode = "buy";
 
@@ -273,20 +275,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (mode === "buy") {
       if (walletBoxTitle) {
-        walletBoxTitle.textContent = "ارسل المبلغ المطلوب بدقة الى عنوان شام كاش هذا";
+        walletBoxTitle.textContent = "تنويه حول عنوان الاستلام";
       }
       if (walletAddrEl) {
-        walletAddrEl.textContent = shamcashBuyAddr;
+        walletAddrEl.textContent = maintenanceNoticeText;
       }
       if (buyNameEl) {
-        buyNameEl.textContent = `اسم الحساب: ${shamcashBuyName}`;
-        buyNameEl.classList.remove("hidden");
+        buyNameEl.textContent = "";
+        buyNameEl.classList.add("hidden");
       }
-      if (qrBoxEl && qrImgEl) {
-        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shamcashBuyAddr)}`;
-        qrBoxEl.classList.remove("hidden");
+      if (qrBoxEl) {
+        qrBoxEl.classList.add("hidden");
+      }
+      if (copyWalletBtn) {
+        copyWalletBtn.classList.add("hidden");
       }
     } else {
+      if (copyWalletBtn) {
+        copyWalletBtn.classList.remove("hidden");
+      }
       if (buyNameEl) {
         buyNameEl.textContent = "";
         buyNameEl.classList.add("hidden");
