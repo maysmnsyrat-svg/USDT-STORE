@@ -144,6 +144,21 @@ body {
   border-color: var(--accent);
 }
 
+.field input.input-invalid {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .preview-box {
   margin-top: 10px;
   text-align: center;
@@ -296,6 +311,21 @@ body {
 .badge-done {
   color: #6ee7b7;
   font-weight: 700;
+}
+
+.badge-rejected {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.reject-reason-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 0.84rem;
 }
 
 .support-footer {
