@@ -395,25 +395,36 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else {
       const netUsdt = Math.max(0, amount - fee);
-      const sypTotal = Math.round(netUsdt * sypRate);
       const isWish = payoutMethodSelect?.value === "wish";
-      if (totalLabelEl) {
-        totalLabelEl.textContent = isWish
-          ? "المستحق للعميل (ويش موني):"
-          : "المستحق للعميل (شام كاش ل.س حصراً):";
-      }
-      if (totalPayableEl) {
-        totalPayableEl.textContent = `${sypTotal.toLocaleString("en-US")} ل.س`;
-      }
-      if (payoutSummaryEl) {
-        payoutSummaryEl.textContent = isWish
-          ? `ستستلم على ويش موني: ${sypTotal.toLocaleString("en-US")} ل.س`
-          : `ستستلم على شام كاش: ${sypTotal.toLocaleString("en-US")} ل.س`;
-      }
-      if (currencyRuleNoteEl) {
-        currencyRuleNoteEl.textContent = isWish
-          ? "تنبيه: في حال اختيار ويش موني، يرجى إدخال رقم هاتف ويش موني واسم الحساب الكامل بدقة."
-          : "تنبيه: في حال البيع يتم الإرسال بالليرة السورية على حساب شام كاش حصراً.";
+
+      if (isWish) {
+        const usdPayout = amount > 0 ? netUsdt : 0;
+        if (totalLabelEl) {
+          totalLabelEl.textContent = "المستحق للعميل (ويش موني بالدولار):";
+        }
+        if (totalPayableEl) {
+          totalPayableEl.textContent = `$${usdPayout.toFixed(2)} USD`;
+        }
+        if (payoutSummaryEl) {
+          payoutSummaryEl.textContent = `ستستلم على ويش موني: $${usdPayout.toFixed(2)} USD`;
+        }
+        if (currencyRuleNoteEl) {
+          currencyRuleNoteEl.textContent = "تنبيه: في حال اختيار ويش موني يتم الاستلام بالدولار الأمريكي (USD)، يرجى إدخال رقم الهاتف والاسم الكامل بدقة.";
+        }
+      } else {
+        const sypTotal = Math.round(netUsdt * sypRate);
+        if (totalLabelEl) {
+          totalLabelEl.textContent = "المستحق للعميل (شام كاش ل.س حصراً):";
+        }
+        if (totalPayableEl) {
+          totalPayableEl.textContent = `${sypTotal.toLocaleString("en-US")} ل.س`;
+        }
+        if (payoutSummaryEl) {
+          payoutSummaryEl.textContent = `ستستلم على شام كاش: ${sypTotal.toLocaleString("en-US")} ل.س`;
+        }
+        if (currencyRuleNoteEl) {
+          currencyRuleNoteEl.textContent = "تنبيه: في حال البيع يتم الإرسال بالليرة السورية على حساب شام كاش حصراً.";
+        }
       }
     }
   }
@@ -872,17 +883,16 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
-        const sypTotal = Math.round(netUsdt * sypRate);
-        summaryText = `استلام عبر ويش موني: ${sypTotal.toLocaleString("en-US")} ل.س`;
-        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | ويش موني: ${wishPhone} | الاسم: ${wishAccountName} | واتساب: ${whatsappContact}`;
+        const usdPayout = netUsdt;
+        summaryText = `استلام عبر ويش موني: $${usdPayout.toFixed(2)} USD`;
+        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | المستحق: $${usdPayout.toFixed(2)} USD | ويش موني: ${wishPhone} | الاسم: ${wishAccountName} | واتساب: ${whatsappContact}`;
         detailsText =
-          `🟡 طلب بيع USDT جديد (استلام عبر ويش موني)\n` +
+          `🟡 طلب بيع USDT جديد (استلام عبر ويش موني بالدولار)\n` +
           `رقم الطلب: ${orderId}\n` +
           `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
           `العمولة: $${fee.toFixed(2)} USDT\n` +
-          `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
-          `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س\n` +
-          `طريقة الاستلام: ويش موني (Wish Money)\n` +
+          `المستحق للعميل: $${usdPayout.toFixed(2)} USD\n` +
+          `طريقة الاستلام: ويش موني (Wish Money - USD)\n` +
           `رقم هاتف ويش موني: ${wishPhone}\n` +
           `اسم حساب ويش موني الكامل: ${wishAccountName}\n` +
           `الشبكة المرسلة: ${network}\n` +
