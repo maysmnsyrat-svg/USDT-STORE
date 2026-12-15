@@ -50,7 +50,7 @@
 
         <div class="field">
           <label for="networkSelect">الشبكة (Network)</label>
-          <select id="networkSelect">
+          <select id="networkSelect" required>
             <option value="TRC20">TRC20 (Tron)</option>
             <option value="BEP20">BEP20 (BNB Smart Chain)</option>
           </select>
@@ -70,17 +70,26 @@
         <div id="buyFields">
           <div class="field">
             <label id="buyerWalletLabel" for="buyerWallet">يرجى ادخال عنوان محفظتك TRC20</label>
-            <input type="text" id="buyerWallet" placeholder="أدخل عنوان محفظتك TRC20" />
+            <input type="text" id="buyerWallet" placeholder="أدخل عنوان محفظتك TRC20" required />
+            <div id="buyerWalletError" class="field-error hidden"></div>
+          </div>
+
+          <div class="field">
+            <label id="buyerQrLabel" for="buyerWalletQr">صورة باركود محفظة USDT TRC20 (لتجنب أخطاء النسخ واللصق)</label>
+            <input type="file" id="buyerWalletQr" accept="image/*" required />
+            <div id="buyerQrPreviewBox" class="preview-box hidden">
+              <img id="buyerQrPreviewImg" alt="معاينة باركود محفظة العميل" />
+            </div>
           </div>
 
           <div class="field">
             <label for="buyerWhatsapp">رقم واتساب للتواصل عند الضرورة</label>
-            <input type="tel" id="buyerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" />
+            <input type="tel" id="buyerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" required />
           </div>
 
           <div class="field">
             <label for="buyReceipt">يرجى ادخال صورة ايصال دفع شام كاش</label>
-            <input type="file" id="buyReceipt" accept="image/*" />
+            <input type="file" id="buyReceipt" accept="image/*" required />
             <div id="buyPreviewBox" class="preview-box hidden">
               <img id="buyPreviewImg" alt="معاينة صورة إيصال الدفع" />
             </div>
@@ -90,35 +99,42 @@
         <div id="sellFields" class="hidden">
           <div class="field">
             <label for="payoutMethod">طريقة استلام المبلغ</label>
-            <select id="payoutMethod">
+            <select id="payoutMethod" required>
               <option value="shamcash">شام كاش (بالليرة السورية حصراً)</option>
+              <option value="wish">ويش موني (Wish Money)</option>
             </select>
           </div>
 
-          <div id="shamcashFields" class="field">
-            <label for="shamcashAddress">يرجى ادخال عنوان شام كاش الخاص بك</label>
-            <input type="text" id="shamcashAddress" placeholder="أدخل عنوان شام كاش الخاص بك" />
+          <div id="shamcashFields">
+            <div class="field">
+              <label for="shamcashAddress">يرجى ادخال عنوان شام كاش الخاص بك</label>
+              <input type="text" id="shamcashAddress" placeholder="أدخل عنوان شام كاش الخاص بك" required />
+            </div>
+            <div class="field">
+              <label for="shamcashFullName">يرجى ادخال اسم حساب شام كاش الكامل</label>
+              <input type="text" id="shamcashFullName" placeholder="أدخل اسم حساب شام كاش الكامل" required />
+            </div>
           </div>
 
           <div id="wishFields" class="hidden">
             <div class="field">
-              <label for="wishAccountName">اسم حساب ويش موني</label>
-              <input type="text" id="wishAccountName" placeholder="أدخل اسم حساب ويش موني" />
+              <label for="wishPhone">يرجى ادخال رقم هاتف ويش موني</label>
+              <input type="tel" id="wishPhone" placeholder="أدخل رقم هاتف ويش موني" />
             </div>
             <div class="field">
-              <label for="wishAccountNumber">رقم حساب ويش موني</label>
-              <input type="text" id="wishAccountNumber" placeholder="أدخل رقم حساب ويش موني" />
+              <label for="wishAccountName">يرجى ادخال اسم حساب ويش موني الكامل</label>
+              <input type="text" id="wishAccountName" placeholder="أدخل اسم حساب ويش موني الكامل" />
             </div>
           </div>
 
           <div class="field">
             <label for="sellerWhatsapp">رقم واتساب للتواصل عند الضرورة</label>
-            <input type="tel" id="sellerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" />
+            <input type="tel" id="sellerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" required />
           </div>
 
           <div class="field">
             <label for="sellReceipt">صورة إيصال تحويل USDT</label>
-            <input type="file" id="sellReceipt" accept="image/*" />
+            <input type="file" id="sellReceipt" accept="image/*" required />
             <div id="sellPreviewBox" class="preview-box hidden">
               <img id="sellPreviewImg" alt="معاينة صورة الإيصال" />
             </div>
