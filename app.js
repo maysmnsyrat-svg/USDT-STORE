@@ -87,10 +87,17 @@ document.addEventListener("DOMContentLoaded", () => {
     supportSessionLabel.textContent = `رقم الجلسة: ${supportSessionId}`;
   }
 
+  function showStatus(type, text) {
+    if (!statusMsg) return;
+    statusMsg.className = `status-msg ${type}`;
+    statusMsg.textContent = text;
+    statusMsg.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
   function syncRequiredAttributes() {
     const isBuy = mode === "buy";
     const isSell = mode === "sell";
-    const isWish = isSell && (payoutMethodSelect?.value || "shamcash") === "wish";
+    const isWish = isSell && payoutMethodSelect?.value === "wish";
     const isSellShamcash = isSell && !isWish;
 
     if (buyerWalletInput) buyerWalletInput.required = isBuy;
@@ -107,52 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sellReceiptInput) sellReceiptInput.required = isSell;
   }
 
-  function validateWalletAddress(addr, net) {
-    const clean = (addr || "").trim();
-    if (!clean) {
-      return { valid: false, message: "" };
-    }
-    if (net === "BEP20") {
-      const ok = /^0x[a-fA-F0-9]{40}$/.test(clean);
-      return {
-        valid: ok,
-        message: ok
-          ? ""
-          : "تنبيه: عنوان محفظة BEP20 خاطئ! يجب أن يبدأ بـ 0x ويتكون من 42 حرفاً/رقماً صحيحاً."
-      };
-    }
-    const ok = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(clean);
-    return {
-      valid: ok,
-      message: ok
-        ? ""
-        : "تنبيه: عنوان محفظة TRC20 خاطئ! يجب أن يبدأ بحرف T ويتكون من 34 حرفاً صحيحاً بدون مسافات أو أحرف خاطئة."
-    };
-  }
-
   function refreshWalletValidationUI() {
-    const net = networkSelect ? networkSelect.value : "TRC20";
-    const addr = buyerWalletInput?.value || "";
-    const check = validateWalletAddress(addr, net);
-
-    if (!addr.trim()) {
-      buyerWalletInput?.classList.remove("input-invalid");
-      if (buyerWalletError) {
-        buyerWalletError.textContent = "";
-        buyerWalletError.classList.add("hidden");
-      }
-      return false;
-    }
-
-    if (!check.valid) {
-      buyerWalletInput?.classList.add("input-invalid");
-      if (buyerWalletError) {
-        buyerWalletError.textContent = check.message;
-        buyerWalletError.classList.remove("hidden");
-      }
-      return false;
-    }
-
     buyerWalletInput?.classList.remove("input-invalid");
     if (buyerWalletError) {
       buyerWalletError.textContent = "";
@@ -362,15 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
           : "صورة باركود محفظة USDT BEP20 (لتجنب أخطاء النسخ واللصق)";
     }
 
-    if (mode === "buy" && buyerWalletInput?.value.trim()) {
-      refreshWalletValidationUI();
-    } else {
-      buyerWalletInput?.classList.remove("input-invalid");
-      if (buyerWalletError) {
-        buyerWalletError.textContent = "";
-        buyerWalletError.classList.add("hidden");
-      }
-    }
+    refreshWalletValidationUI();
 
     if (copyWalletBtn) {
       copyWalletBtn.classList.remove("hidden");
@@ -442,35 +396,33 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       const netUsdt = Math.max(0, amount - fee);
       const sypTotal = Math.round(netUsdt * sypRate);
+      const isWish = payoutMethodSelect?.value === "wish";
       if (totalLabelEl) {
-        totalLabelEl.textContent = "المستحق للعميل (شام كاش ل.س حصراً):";
+        totalLabelEl.textContent = isWish
+          ? "المستحق للعميل (ويش موني):"
+          : "المستحق للعميل (شام كاش ل.س حصراً):";
       }
       if (totalPayableEl) {
         totalPayableEl.textContent = `${sypTotal.toLocaleString("en-US")} ل.س`;
       }
       if (payoutSummaryEl) {
-        payoutSummaryEl.textContent = `ستستلم على شام كاش: ${sypTotal.toLocaleString("en-US")} ل.س`;
+        payoutSummaryEl.textContent = isWish
+          ? `ستستلم على ويش موني: ${sypTotal.toLocaleString("en-US")} ل.س`
+          : `ستستلم على شام كاش: ${sypTotal.toLocaleString("en-US")} ل.س`;
       }
       if (currencyRuleNoteEl) {
-        currencyRuleNoteEl.textContent = "تنبيه: في حال البيع يتم الإرسال بالليرة السورية على حساب شام كاش حصراً.";
+        currencyRuleNoteEl.textContent = isWish
+          ? "تنبيه: في حال اختيار ويش موني، يرجى إدخال رقم هاتف ويش موني واسم الحساب الكامل بدقة."
+          : "تنبيه: في حال البيع يتم الإرسال بالليرة السورية على حساب شام كاش حصراً.";
       }
     }
   }
 
-  function setMode(newMode) {
-    mode = newMode;
-    buyBtn?.classList.toggle("active", mode === "buy");
-    sellBtn?.classList.toggle("active", mode === "sell");
-    buyFields?.classList.toggle("hidden", mode !== "buy");
-    sellFields?.classList.toggle("hidden", mode !== "sell");
-    updateWalletAndLabels();
-    updatePayoutFields();
-    syncRequiredAttributes();
-    updateCalculations();
-  }
-
   function updatePayoutFields() {
-    const method = payoutMethodSelect?.value || "shamcash";
+    const method = payoutMethodSelect?.value === "wish" ? "wish" : "shamcash";
+    if (payoutMethodSelect) {
+      payoutMethodSelect.value = method;
+    }
     if (method === "wish") {
       shamcashFields?.classList.add("hidden");
       wishFields?.classList.remove("hidden");
@@ -482,27 +434,38 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCalculations();
   }
 
+  function setMode(newMode) {
+    mode = newMode === "sell" ? "sell" : "buy";
+    buyBtn?.classList.toggle("active", mode === "buy");
+    sellBtn?.classList.toggle("active", mode === "sell");
+    buyFields?.classList.toggle("hidden", mode !== "buy");
+    sellFields?.classList.toggle("hidden", mode !== "sell");
+    updateWalletAndLabels();
+    updatePayoutFields();
+    syncRequiredAttributes();
+    updateCalculations();
+  }
+
   function bindImagePreview(fileInput, previewBox, previewImg) {
-    fileInput?.addEventListener("change", () => {
-      const file = fileInput.files?.[0];
-      if (!file || !previewBox || !previewImg) {
-        previewBox?.classList.add("hidden");
-        if (previewImg) previewImg.src = "";
+    if (!fileInput || !previewBox || !previewImg) return;
+    const renderPreview = () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        previewBox.classList.add("hidden");
+        previewImg.removeAttribute("src");
         return;
       }
       const reader = new FileReader();
       reader.onload = () => {
-        previewImg.src = reader.result;
-        previewBox.classList.remove("hidden");
+        if (typeof reader.result === "string") {
+          previewImg.src = reader.result;
+          previewBox.classList.remove("hidden");
+        }
       };
       reader.readAsDataURL(file);
-    });
-  }
-
-  function showStatus(type, text) {
-    if (!statusMsg) return;
-    statusMsg.className = `status-msg ${type}`;
-    statusMsg.textContent = text;
+    };
+    fileInput.addEventListener("change", renderPreview);
+    fileInput.addEventListener("input", renderPreview);
   }
 
   function getSavedTransactions() {
@@ -790,6 +753,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCalculations();
   });
   payoutMethodSelect?.addEventListener("change", updatePayoutFields);
+  payoutMethodSelect?.addEventListener("input", updatePayoutFields);
 
   bindImagePreview(buyerWalletQrInput, buyerQrPreviewBox, buyerQrPreviewImg);
   bindImagePreview(buyReceiptInput, buyPreviewBox, buyPreviewImg);
@@ -839,15 +803,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!destWallet) {
         showStatus("err", network === "TRC20" ? "يرجى ادخال عنوان محفظتك TRC20" : "يرجى ادخال عنوان محفظتك BEP20");
-        return;
-      }
-      if (!refreshWalletValidationUI()) {
-        showStatus(
-          "err",
-          network === "TRC20"
-            ? "عنوان محفظة TRC20 غير صحيح، يرجى تصحيح العنوان قبل إرسال الطلب."
-            : "عنوان محفظة BEP20 غير صحيح، يرجى تصحيح العنوان قبل إرسال الطلب."
-        );
         return;
       }
       if (!extraQrFile) {
@@ -995,9 +950,9 @@ document.addEventListener("DOMContentLoaded", () => {
       buyerQrPreviewBox?.classList.add("hidden");
       buyPreviewBox?.classList.add("hidden");
       sellPreviewBox?.classList.add("hidden");
-      if (buyerQrPreviewImg) buyerQrPreviewImg.src = "";
-      if (buyPreviewImg) buyPreviewImg.src = "";
-      if (sellPreviewImg) sellPreviewImg.src = "";
+      if (buyerQrPreviewImg) buyerQrPreviewImg.removeAttribute("src");
+      if (buyPreviewImg) buyPreviewImg.removeAttribute("src");
+      if (sellPreviewImg) sellPreviewImg.removeAttribute("src");
       updateWalletAndLabels();
       updatePayoutFields();
       syncRequiredAttributes();
