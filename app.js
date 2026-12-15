@@ -25,13 +25,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const sellFields = document.getElementById("sellFields");
   const buyerWalletLabel = document.getElementById("buyerWalletLabel");
   const buyerWalletInput = document.getElementById("buyerWallet");
+  const buyerWalletError = document.getElementById("buyerWalletError");
+  const buyerQrLabel = document.getElementById("buyerQrLabel");
+  const buyerWalletQrInput = document.getElementById("buyerWalletQr");
+  const buyerQrPreviewBox = document.getElementById("buyerQrPreviewBox");
+  const buyerQrPreviewImg = document.getElementById("buyerQrPreviewImg");
+  const buyerWhatsappInput = document.getElementById("buyerWhatsapp");
   const buyReceiptInput = document.getElementById("buyReceipt");
   const buyPreviewBox = document.getElementById("buyPreviewBox");
   const buyPreviewImg = document.getElementById("buyPreviewImg");
 
   const payoutMethodSelect = document.getElementById("payoutMethod");
   const wishFields = document.getElementById("wishFields");
+  const wishPhoneInput = document.getElementById("wishPhone");
+  const wishAccountNameInput = document.getElementById("wishAccountName");
   const shamcashFields = document.getElementById("shamcashFields");
+  const shamcashAddressInput = document.getElementById("shamcashAddress");
+  const shamcashFullNameInput = document.getElementById("shamcashFullName");
+  const sellerWhatsappInput = document.getElementById("sellerWhatsapp");
   const sellReceiptInput = document.getElementById("sellReceipt");
   const sellPreviewBox = document.getElementById("sellPreviewBox");
   const sellPreviewImg = document.getElementById("sellPreviewImg");
@@ -74,6 +85,80 @@ document.addEventListener("DOMContentLoaded", () => {
   const supportSessionId = getSupportSessionId();
   if (supportSessionLabel) {
     supportSessionLabel.textContent = `رقم الجلسة: ${supportSessionId}`;
+  }
+
+  function syncRequiredAttributes() {
+    const isBuy = mode === "buy";
+    const isSell = mode === "sell";
+    const isWish = isSell && (payoutMethodSelect?.value || "shamcash") === "wish";
+    const isSellShamcash = isSell && !isWish;
+
+    if (buyerWalletInput) buyerWalletInput.required = isBuy;
+    if (buyerWalletQrInput) buyerWalletQrInput.required = isBuy;
+    if (buyerWhatsappInput) buyerWhatsappInput.required = isBuy;
+    if (buyReceiptInput) buyReceiptInput.required = isBuy;
+
+    if (payoutMethodSelect) payoutMethodSelect.required = isSell;
+    if (shamcashAddressInput) shamcashAddressInput.required = isSellShamcash;
+    if (shamcashFullNameInput) shamcashFullNameInput.required = isSellShamcash;
+    if (wishPhoneInput) wishPhoneInput.required = isWish;
+    if (wishAccountNameInput) wishAccountNameInput.required = isWish;
+    if (sellerWhatsappInput) sellerWhatsappInput.required = isSell;
+    if (sellReceiptInput) sellReceiptInput.required = isSell;
+  }
+
+  function validateWalletAddress(addr, net) {
+    const clean = (addr || "").trim();
+    if (!clean) {
+      return { valid: false, message: "" };
+    }
+    if (net === "BEP20") {
+      const ok = /^0x[a-fA-F0-9]{40}$/.test(clean);
+      return {
+        valid: ok,
+        message: ok
+          ? ""
+          : "تنبيه: عنوان محفظة BEP20 خاطئ! يجب أن يبدأ بـ 0x ويتكون من 42 حرفاً/رقماً صحيحاً."
+      };
+    }
+    const ok = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(clean);
+    return {
+      valid: ok,
+      message: ok
+        ? ""
+        : "تنبيه: عنوان محفظة TRC20 خاطئ! يجب أن يبدأ بحرف T ويتكون من 34 حرفاً صحيحاً بدون مسافات أو أحرف خاطئة."
+    };
+  }
+
+  function refreshWalletValidationUI() {
+    const net = networkSelect ? networkSelect.value : "TRC20";
+    const addr = buyerWalletInput?.value || "";
+    const check = validateWalletAddress(addr, net);
+
+    if (!addr.trim()) {
+      buyerWalletInput?.classList.remove("input-invalid");
+      if (buyerWalletError) {
+        buyerWalletError.textContent = "";
+        buyerWalletError.classList.add("hidden");
+      }
+      return false;
+    }
+
+    if (!check.valid) {
+      buyerWalletInput?.classList.add("input-invalid");
+      if (buyerWalletError) {
+        buyerWalletError.textContent = check.message;
+        buyerWalletError.classList.remove("hidden");
+      }
+      return false;
+    }
+
+    buyerWalletInput?.classList.remove("input-invalid");
+    if (buyerWalletError) {
+      buyerWalletError.textContent = "";
+      buyerWalletError.classList.add("hidden");
+    }
+    return true;
   }
 
   function getChatHistory() {
@@ -270,6 +355,22 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "أدخل عنوان محفظتك TRC20"
           : "أدخل عنوان محفظتك BEP20";
     }
+    if (buyerQrLabel) {
+      buyerQrLabel.textContent =
+        net === "TRC20"
+          ? "صورة باركود محفظة USDT TRC20 (لتجنب أخطاء النسخ واللصق)"
+          : "صورة باركود محفظة USDT BEP20 (لتجنب أخطاء النسخ واللصق)";
+    }
+
+    if (mode === "buy" && buyerWalletInput?.value.trim()) {
+      refreshWalletValidationUI();
+    } else {
+      buyerWalletInput?.classList.remove("input-invalid");
+      if (buyerWalletError) {
+        buyerWalletError.textContent = "";
+        buyerWalletError.classList.add("hidden");
+      }
+    }
 
     if (copyWalletBtn) {
       copyWalletBtn.classList.remove("hidden");
@@ -363,15 +464,21 @@ document.addEventListener("DOMContentLoaded", () => {
     buyFields?.classList.toggle("hidden", mode !== "buy");
     sellFields?.classList.toggle("hidden", mode !== "sell");
     updateWalletAndLabels();
+    updatePayoutFields();
+    syncRequiredAttributes();
     updateCalculations();
   }
 
   function updatePayoutFields() {
-    if (payoutMethodSelect) {
-      payoutMethodSelect.value = "shamcash";
+    const method = payoutMethodSelect?.value || "shamcash";
+    if (method === "wish") {
+      shamcashFields?.classList.add("hidden");
+      wishFields?.classList.remove("hidden");
+    } else {
+      wishFields?.classList.add("hidden");
+      shamcashFields?.classList.remove("hidden");
     }
-    wishFields?.classList.add("hidden");
-    shamcashFields?.classList.remove("hidden");
+    syncRequiredAttributes();
     updateCalculations();
   }
 
@@ -416,10 +523,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     historyListEl.innerHTML = saved
       .map((o) => {
-        const isDone = o.status === "done";
-        const statusHtml = isDone
-          ? `<span class="badge-done">تم اتمام المعاملة</span>`
-          : `<span class="badge-pending">قيد المراجعة</span>`;
+        let statusHtml = `<span class="badge-pending">قيد المراجعة</span>`;
+        if (o.status === "done") {
+          statusHtml = `<span class="badge-done">تم اتمام المعاملة بنجاح</span>`;
+        } else if (o.status === "rejected") {
+          statusHtml = `<span class="badge-rejected">تم الرفض</span>`;
+        }
+
+        const reasonHtml =
+          o.status === "rejected" && o.rejectReason
+            ? `<div class="reject-reason-box">سبب الرفض: ${o.rejectReason}</div>`
+            : "";
+
         return `
           <div class="order-item">
             <div class="order-top">
@@ -427,6 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
               ${statusHtml}
             </div>
             <div>${o.summary}</div>
+            ${reasonHtml}
             <small style="color:var(--muted);">${o.time}</small>
           </div>
         `;
@@ -434,17 +550,38 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
+  function extractRejectReasonFromText(text, orderId) {
+    if (!text) return "";
+    const trimmed = text.trim();
+    const orderPattern = new RegExp(`(?:رفض|سبب الرفض|سبب)\\s*[:\\-]?\\s*${orderId}\\s*[:\\-]?\\s*(.+)`, "i");
+    const m1 = trimmed.match(orderPattern);
+    if (m1 && m1[1]) return m1[1].trim();
+
+    const m2 = trimmed.match(/^(?:سبب الرفض|السبب|رفض)\s*[:\-]\s*(.+)$/i);
+    if (m2 && m2[1]) return m2[1].trim();
+
+    return "";
+  }
+
   async function syncFromBot() {
     const saved = getSavedTransactions();
 
     try {
       let completedIds = [];
+      let rejectedMap = new Map();
 
       if (gasWebhookUrl) {
         const res = await fetch(`${gasWebhookUrl}?action=completed_orders`);
         const data = await res.json();
         if (Array.isArray(data.completed)) {
           completedIds = data.completed;
+        }
+        if (Array.isArray(data.rejected)) {
+          for (const item of data.rejected) {
+            if (item?.id) {
+              rejectedMap.set(String(item.id).trim(), String(item.reason || "يرجى مراجعة البيانات المرسلة").trim());
+            }
+          }
         }
       } else if (botToken) {
         const res = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates`);
@@ -457,10 +594,34 @@ document.addEventListener("DOMContentLoaded", () => {
             const cbData = upd.callback_query?.data || "";
             if (cbData.startsWith("complete:")) {
               completedIds.push(cbData.replace("complete:", "").trim());
+            } else if (cbData.startsWith("reject:")) {
+              const rejId = cbData.replace("reject:", "").trim();
+              if (rejId && !rejectedMap.has(rejId)) {
+                rejectedMap.set(rejId, "يرجى التأكد من صحة البيانات أو المبلغ المحوّل.");
+              }
             }
 
             const msg = upd.message;
             const incomingText = (msg?.text || msg?.caption || "").trim();
+
+            if (msg && String(msg.chat?.id) === String(chatId) && incomingText) {
+              const repliedText = msg.reply_to_message?.text || msg.reply_to_message?.caption || "";
+              const matchedOrder = saved.find((s) => repliedText.includes(s.id));
+              if (matchedOrder) {
+                const cleanReason = incomingText.replace(/^(?:سبب الرفض|السبب|رفض)\s*[:\-]?\s*/i, "").trim();
+                if (cleanReason) {
+                  rejectedMap.set(matchedOrder.id, cleanReason);
+                }
+              } else {
+                for (const s of saved) {
+                  const parsedReason = extractRejectReasonFromText(incomingText, s.id);
+                  if (parsedReason) {
+                    rejectedMap.set(s.id, parsedReason);
+                  }
+                }
+              }
+            }
+
             if (msg && String(msg.chat?.id) === String(chatId) && (incomingText || Array.isArray(msg.photo))) {
               const repliedText =
                 msg.reply_to_message?.text || msg.reply_to_message?.caption || "";
@@ -516,12 +677,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      if (completedIds.length) {
+      if (completedIds.length || rejectedMap.size) {
         let changed = false;
         const updated = saved.map((item) => {
           if (completedIds.includes(item.id) && item.status !== "done") {
             changed = true;
-            return { ...item, status: "done" };
+            return { ...item, status: "done", rejectReason: "" };
+          }
+          if (rejectedMap.has(item.id)) {
+            const nextReason = rejectedMap.get(item.id);
+            if (item.status !== "rejected" || item.rejectReason !== nextReason) {
+              changed = true;
+              return { ...item, status: "rejected", rejectReason: nextReason };
+            }
           }
           return item;
         });
@@ -535,7 +703,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function sendTelegramNotification(messageText, photoFile, orderId, quickCopyText) {
+  async function sendPhotoToTelegram(photoFile, captionText, replyMarkupObj) {
+    const formData = new FormData();
+    formData.append("chat_id", chatId);
+    formData.append("caption", captionText);
+    formData.append("parse_mode", "HTML");
+    if (replyMarkupObj) {
+      formData.append("reply_markup", JSON.stringify(replyMarkupObj));
+    }
+    formData.append("photo", photoFile);
+
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+      method: "POST",
+      body: formData
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.description || "فشل إرسال الصورة إلى تيليغرام");
+  }
+
+  async function sendTelegramNotification(messageText, primaryPhotoFile, extraPhotoFile, orderId, quickCopyText) {
     if (!botToken || !chatId) {
       throw new Error("إعدادات بوت تيليغرام غير مكتملة في config.js");
     }
@@ -543,33 +729,38 @@ document.addEventListener("DOMContentLoaded", () => {
     const fullMessage =
       `${messageText}\n\n` +
       `📋 نسخ سريع لرقم الطلب وبيانات العميل:\n` +
-      `<code>${quickCopyText}</code>`;
+      `<code>${quickCopyText}</code>\n\n` +
+      `💡 <i>لإضافة سبب رفض مخصص للعميل: قم بالرد (Reply) على هذه الرسالة واكتب: سبب الرفض: نص السبب</i>`;
 
-    const replyMarkup = JSON.stringify({
+    const replyMarkupObj = {
       inline_keyboard: [
         [
           {
             text: "✅ اتمام المعاملة",
             callback_data: `complete:${orderId}`
+          },
+          {
+            text: "❌ رفض المعاملة",
+            callback_data: `reject:${orderId}`
           }
         ]
       ]
-    });
+    };
 
-    if (photoFile) {
-      const formData = new FormData();
-      formData.append("chat_id", chatId);
-      formData.append("caption", fullMessage);
-      formData.append("parse_mode", "HTML");
-      formData.append("reply_markup", replyMarkup);
-      formData.append("photo", photoFile);
+    if (primaryPhotoFile) {
+      await sendPhotoToTelegram(primaryPhotoFile, fullMessage, replyMarkupObj);
+      if (extraPhotoFile) {
+        await sendPhotoToTelegram(
+          extraPhotoFile,
+          `📷 باركود محفظة العميل للطلب <b>${orderId}</b>`,
+          null
+        );
+      }
+      return;
+    }
 
-      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
-        method: "POST",
-        body: formData
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.description || "فشل إرسال الصورة إلى تيليغرام");
+    if (extraPhotoFile) {
+      await sendPhotoToTelegram(extraPhotoFile, fullMessage, replyMarkupObj);
       return;
     }
 
@@ -580,16 +771,7 @@ document.addEventListener("DOMContentLoaded", () => {
         chat_id: chatId,
         text: fullMessage,
         parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: "✅ اتمام المعاملة",
-                callback_data: `complete:${orderId}`
-              }
-            ]
-          ]
-        }
+        reply_markup: replyMarkupObj
       })
     });
     const data = await res.json();
@@ -599,12 +781,17 @@ document.addEventListener("DOMContentLoaded", () => {
   buyBtn?.addEventListener("click", () => setMode("buy"));
   sellBtn?.addEventListener("click", () => setMode("sell"));
   amountInput?.addEventListener("input", updateCalculations);
+  buyerWalletInput?.addEventListener("input", refreshWalletValidationUI);
+  buyerWalletInput?.addEventListener("paste", () => {
+    setTimeout(refreshWalletValidationUI, 0);
+  });
   networkSelect?.addEventListener("change", () => {
     updateWalletAndLabels();
     updateCalculations();
   });
   payoutMethodSelect?.addEventListener("change", updatePayoutFields);
 
+  bindImagePreview(buyerWalletQrInput, buyerQrPreviewBox, buyerQrPreviewImg);
   bindImagePreview(buyReceiptInput, buyPreviewBox, buyPreviewImg);
   bindImagePreview(sellReceiptInput, sellPreviewBox, sellPreviewImg);
 
@@ -628,7 +815,12 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const network = networkSelect?.value || "TRC20";
+    const network = networkSelect?.value || "";
+    if (!network) {
+      showStatus("err", "يرجى اختيار الشبكة (TRC20 أو BEP20).");
+      return;
+    }
+
     const fee = calcFee(amount);
     const orderId = "ORD-" + Math.floor(100000 + Math.random() * 900000);
     const timeStr = new Date().toLocaleString("ar-SY");
@@ -636,22 +828,42 @@ document.addEventListener("DOMContentLoaded", () => {
     let detailsText = "";
     let summaryText = "";
     let quickCopyText = "";
-    let receiptFile = null;
+    let primaryReceiptFile = null;
+    let extraQrFile = null;
 
     if (mode === "buy") {
       const destWallet = buyerWalletInput?.value.trim() || "";
-      const whatsappContact = document.getElementById("buyerWhatsapp")?.value.trim() || "";
-      receiptFile = buyReceiptInput?.files?.[0] || null;
+      extraQrFile = buyerWalletQrInput?.files?.[0] || null;
+      const whatsappContact = buyerWhatsappInput?.value.trim() || "";
+      primaryReceiptFile = buyReceiptInput?.files?.[0] || null;
 
       if (!destWallet) {
         showStatus("err", network === "TRC20" ? "يرجى ادخال عنوان محفظتك TRC20" : "يرجى ادخال عنوان محفظتك BEP20");
+        return;
+      }
+      if (!refreshWalletValidationUI()) {
+        showStatus(
+          "err",
+          network === "TRC20"
+            ? "عنوان محفظة TRC20 غير صحيح، يرجى تصحيح العنوان قبل إرسال الطلب."
+            : "عنوان محفظة BEP20 غير صحيح، يرجى تصحيح العنوان قبل إرسال الطلب."
+        );
+        return;
+      }
+      if (!extraQrFile) {
+        showStatus(
+          "err",
+          network === "TRC20"
+            ? "يرجى إرفاق صورة باركود محفظة USDT TRC20."
+            : "يرجى إرفاق صورة باركود محفظة USDT BEP20."
+        );
         return;
       }
       if (!whatsappContact) {
         showStatus("err", "يرجى إدخال رقم واتساب للتواصل عند الضرورة.");
         return;
       }
-      if (!receiptFile) {
+      if (!primaryReceiptFile) {
         showStatus("err", "يرجى ادخال صورة ايصال دفع شام كاش");
         return;
       }
@@ -669,44 +881,102 @@ document.addEventListener("DOMContentLoaded", () => {
         `اسم حساب شام كاش: ${shamcashBuyName}\n` +
         `الشبكة: ${network}\n` +
         `عنوان محفظة العميل (${network}): ${destWallet}\n` +
+        `باركود محفظة العميل (${network}): مرفق\n` +
         `رقم واتساب للتواصل: ${whatsappContact}\n` +
         `الوقت: ${timeStr}`;
     } else {
+      const payoutMethod = payoutMethodSelect?.value || "";
       const netUsdt = Math.max(0, amount - fee);
-      const whatsappContact = document.getElementById("sellerWhatsapp")?.value.trim() || "";
-      receiptFile = sellReceiptInput?.files?.[0] || null;
-
-      if (!whatsappContact) {
-        showStatus("err", "يرجى إدخال رقم واتساب للتواصل عند الضرورة.");
-        return;
-      }
-
+      const whatsappContact = sellerWhatsappInput?.value.trim() || "";
+      primaryReceiptFile = sellReceiptInput?.files?.[0] || null;
       const storeWalletAddr = network === "TRC20" ? wallets.TRC20 : wallets.BEP20;
-      const shamAddress = document.getElementById("shamcashAddress")?.value.trim() || "";
-      if (!shamAddress) {
-        showStatus("err", "يرجى ادخال عنوان شام كاش الخاص بك");
+
+      if (!payoutMethod) {
+        showStatus("err", "يرجى اختيار طريقة استلام المبلغ.");
         return;
       }
-      const sypTotal = Math.round(netUsdt * sypRate);
-      summaryText = `استلام: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)`;
-      quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | المستحق: ${sypTotal.toLocaleString("en-US")} ل.س | شام كاش: ${shamAddress} | واتساب: ${whatsappContact}`;
-      detailsText =
-        `🟡 طلب بيع USDT جديد (شام كاش ل.س حصراً)\n` +
-        `رقم الطلب: ${orderId}\n` +
-        `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
-        `العمولة: $${fee.toFixed(2)} USDT\n` +
-        `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
-        `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)\n` +
-        `الشبكة المرسلة: ${network}\n` +
-        `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
-        `عنوان شام كاش الخاص بالعميل: ${shamAddress}\n` +
-        `رقم واتساب للتواصل: ${whatsappContact}\n` +
-        `الوقت: ${timeStr}`;
+
+      if (payoutMethod === "wish") {
+        const wishPhone = wishPhoneInput?.value.trim() || "";
+        const wishAccountName = wishAccountNameInput?.value.trim() || "";
+
+        if (!wishPhone) {
+          showStatus("err", "يرجى ادخال رقم هاتف ويش موني");
+          return;
+        }
+        if (!wishAccountName) {
+          showStatus("err", "يرجى ادخال اسم حساب ويش موني الكامل");
+          return;
+        }
+        if (!whatsappContact) {
+          showStatus("err", "يرجى إدخال رقم واتساب للتواصل عند الضرورة.");
+          return;
+        }
+        if (!primaryReceiptFile) {
+          showStatus("err", "يرجى إرفاق صورة إيصال تحويل USDT.");
+          return;
+        }
+
+        const sypTotal = Math.round(netUsdt * sypRate);
+        summaryText = `استلام عبر ويش موني: ${sypTotal.toLocaleString("en-US")} ل.س`;
+        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | ويش موني: ${wishPhone} | الاسم: ${wishAccountName} | واتساب: ${whatsappContact}`;
+        detailsText =
+          `🟡 طلب بيع USDT جديد (استلام عبر ويش موني)\n` +
+          `رقم الطلب: ${orderId}\n` +
+          `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
+          `العمولة: $${fee.toFixed(2)} USDT\n` +
+          `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
+          `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س\n` +
+          `طريقة الاستلام: ويش موني (Wish Money)\n` +
+          `رقم هاتف ويش موني: ${wishPhone}\n` +
+          `اسم حساب ويش موني الكامل: ${wishAccountName}\n` +
+          `الشبكة المرسلة: ${network}\n` +
+          `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
+          `رقم واتساب للتواصل: ${whatsappContact}\n` +
+          `الوقت: ${timeStr}`;
+      } else {
+        const shamAddress = shamcashAddressInput?.value.trim() || "";
+        const shamFullName = shamcashFullNameInput?.value.trim() || "";
+
+        if (!shamAddress) {
+          showStatus("err", "يرجى ادخال عنوان شام كاش الخاص بك");
+          return;
+        }
+        if (!shamFullName) {
+          showStatus("err", "يرجى ادخال اسم حساب شام كاش الكامل");
+          return;
+        }
+        if (!whatsappContact) {
+          showStatus("err", "يرجى إدخال رقم واتساب للتواصل عند الضرورة.");
+          return;
+        }
+        if (!primaryReceiptFile) {
+          showStatus("err", "يرجى إرفاق صورة إيصال تحويل USDT.");
+          return;
+        }
+
+        const sypTotal = Math.round(netUsdt * sypRate);
+        summaryText = `استلام: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)`;
+        quickCopyText = `الطلب: ${orderId} | المبلغ: ${amount.toFixed(2)} USDT | المستحق: ${sypTotal.toLocaleString("en-US")} ل.س | شام كاش: ${shamAddress} | الاسم: ${shamFullName} | واتساب: ${whatsappContact}`;
+        detailsText =
+          `🟡 طلب بيع USDT جديد (شام كاش ل.س حصراً)\n` +
+          `رقم الطلب: ${orderId}\n` +
+          `الكمية المباعة: ${amount.toFixed(2)} USDT\n` +
+          `العمولة: $${fee.toFixed(2)} USDT\n` +
+          `سعر الصرف المعتمد: ${sypRate.toLocaleString("en-US")} ل.س\n` +
+          `المستحق للعميل: ${sypTotal.toLocaleString("en-US")} ل.س (شام كاش ل.س حصراً)\n` +
+          `عنوان شام كاش الخاص بالعميل: ${shamAddress}\n` +
+          `اسم حساب شام كاش الكامل: ${shamFullName}\n` +
+          `الشبكة المرسلة: ${network}\n` +
+          `عنوان محفظة المتجر: ${storeWalletAddr}\n` +
+          `رقم واتساب للتواصل: ${whatsappContact}\n` +
+          `الوقت: ${timeStr}`;
+      }
     }
 
     try {
       showStatus("ok", "جاري إرسال الطلب...");
-      await sendTelegramNotification(detailsText, receiptFile, orderId, quickCopyText);
+      await sendTelegramNotification(detailsText, primaryReceiptFile, extraQrFile, orderId, quickCopyText);
 
       const saved = getSavedTransactions();
       saved.unshift({
@@ -715,18 +985,22 @@ document.addEventListener("DOMContentLoaded", () => {
         amount: amount.toFixed(2),
         summary: summaryText,
         time: timeStr,
-        status: "pending"
+        status: "pending",
+        rejectReason: ""
       });
       setSavedTransactions(saved);
       renderTransactionHistory();
 
       orderForm.reset();
+      buyerQrPreviewBox?.classList.add("hidden");
       buyPreviewBox?.classList.add("hidden");
       sellPreviewBox?.classList.add("hidden");
+      if (buyerQrPreviewImg) buyerQrPreviewImg.src = "";
       if (buyPreviewImg) buyPreviewImg.src = "";
       if (sellPreviewImg) sellPreviewImg.src = "";
       updateWalletAndLabels();
       updatePayoutFields();
+      syncRequiredAttributes();
       updateCalculations();
       showStatus("ok", `تم إرسال طلبك بنجاح! رقم الطلب: ${orderId}`);
     } catch (err) {
@@ -737,6 +1011,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderRateBadge();
   updateWalletAndLabels();
   updatePayoutFields();
+  syncRequiredAttributes();
   updateCalculations();
   renderTransactionHistory();
   renderChatMessages();
