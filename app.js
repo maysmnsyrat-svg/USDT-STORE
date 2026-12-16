@@ -77,6 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const supportAttachBtn = document.getElementById("supportAttachBtn");
   const supportImagePreview = document.getElementById("supportImagePreview");
 
+  function formatCleanUsdNumber(val) {
+    const num = Number(val) || 0;
+    return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
+  }
+
   function getActiveFeePer100() {
     const net = networkSelect ? networkSelect.value : "TRC20";
     if (mode === "buy") {
@@ -424,8 +429,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (isWish) {
         const usdPayout = amount > 0 ? netUsdt : 0;
+        const cleanUsd = formatCleanUsdNumber(usdPayout);
         if (totalLabelEl) {
-          totalLabelEl.textContent = "المستحق للعميل (ويش موني بالدولار):";
+          totalLabelEl.textContent = `المستحق للعميل (ويش موني $${cleanUsd}):`;
         }
         if (totalPayableEl) {
           totalPayableEl.textContent = `$${usdPayout.toFixed(2)} USD`;
@@ -440,8 +446,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectedCurrency = shamcashCurrencySelect?.value === "USD" ? "USD" : "SYP";
         if (selectedCurrency === "USD") {
           const usdPayout = amount > 0 ? netUsdt : 0;
+          const cleanUsd = formatCleanUsdNumber(usdPayout);
           if (totalLabelEl) {
-            totalLabelEl.textContent = "المستحق للعميل (شام كاش بالدولار):";
+            totalLabelEl.textContent = `المستحق للعميل (شام كاش $${cleanUsd}):`;
           }
           if (totalPayableEl) {
             totalPayableEl.textContent = `$${usdPayout.toFixed(2)} USD`;
