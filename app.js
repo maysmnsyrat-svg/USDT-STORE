@@ -1,9 +1,9 @@
 document.addEventListener("DOMContentLoaded", () => {
   const cfg = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {};
-  let sypRate = Number(cfg.SYP_RATE) || 15475;
+  let sypRate = Number(cfg.SYP_RATE) || 15800;
   const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 40;
-  const feePer100 = Number(cfg.FEE_PER_100_USDT) || 6;
+  const feePer100 = Number(cfg.FEE_PER_100_USDT) || 4;
   const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "6a652c5d4786bcc452b5dd4fa54e03ef";
   const shamcashBuyName = "رحاب زكريا النصيرات";
   const wallets = cfg.WALLETS || {
@@ -72,6 +72,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const supportChatImage = document.getElementById("supportChatImage");
   const supportAttachBtn = document.getElementById("supportAttachBtn");
   const supportImagePreview = document.getElementById("supportImagePreview");
+
+  function syncFeeLabels() {
+    const calcBox = document.querySelector(".calc-box");
+    const firstRowSpan = calcBox?.querySelector(".calc-row:first-child span:first-child");
+    if (firstRowSpan) {
+      firstRowSpan.textContent = `العمولة ($${feePer100} لكل $100):`;
+    }
+  }
 
   function getSupportSessionId() {
     let sid = localStorage.getItem("usdt_store_support_session");
@@ -973,6 +981,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  syncFeeLabels();
   renderRateBadge();
   updateWalletAndLabels();
   updatePayoutFields();
