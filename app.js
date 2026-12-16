@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || 5;
   const sellFeePer100 = Number(cfg.SELL_FEE_PER_100_USDT) || 5;
   const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "c7ccd9aae4cbcf377d2ec51cc14681c3";
-  const shamcashBuyName = "رحاب زكريا النصيرات";
+  const shamcashBuyName = cfg.SHAMCASH_BUY_NAME || "محمد امين احمد النصيرات";
   const wallets = cfg.WALLETS || {
     TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
     BEP20: "0x0f838bb87d06e3e00973dc2a9c54e497aa3a0ae8"
