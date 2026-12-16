@@ -100,12 +100,19 @@
           <div class="field">
             <label for="payoutMethod">طريقة استلام المبلغ</label>
             <select id="payoutMethod" required>
-              <option value="shamcash">شام كاش (بالليرة السورية حصراً)</option>
+              <option value="shamcash">شام كاش</option>
               <option value="wish">ويش موني (Wish Money)</option>
             </select>
           </div>
 
           <div id="shamcashFields">
+            <div class="field">
+              <label for="shamcashCurrency">عملة الدفع</label>
+              <select id="shamcashCurrency">
+                <option value="SYP">الليرة السورية (SYP)</option>
+                <option value="USD">الدولار الأمريكي (USD)</option>
+              </select>
+            </div>
             <div class="field">
               <label for="shamcashAddress">يرجى ادخال عنوان شام كاش الخاص بك</label>
               <input type="text" id="shamcashAddress" placeholder="أدخل عنوان شام كاش الخاص بك" required />
