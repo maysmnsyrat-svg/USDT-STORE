@@ -3,11 +3,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let sypRate = Number(cfg.SYP_RATE) || 15800;
   const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 40;
-  const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 4;
-  const buyTrc20FeePer100 = Number(cfg.BUY_TRC20_FEE_PER_100_USDT) || 5;
-  const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || defaultFeePer100;
-  const sellFeePer100 = Number(cfg.SELL_FEE_PER_100_USDT) || defaultFeePer100;
-  const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "6a652c5d4786bcc452b5dd4fa54e03ef";
+  const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 5;
+  const buyTrc20FeePer100 = Number(cfg.BUY_TRC20_FEE_PER_100_USDT) || 6;
+  const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || 5;
+  const sellFeePer100 = Number(cfg.SELL_FEE_PER_100_USDT) || 5;
+  const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "c7ccd9aae4cbcf377d2ec51cc14681c3";
   const shamcashBuyName = "رحاب زكريا النصيرات";
   const wallets = cfg.WALLETS || {
     TRC20: "TQKKGjNJqskAHKQys9NVLvHJcTfpVdWLBv",
@@ -371,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
         buyNameEl.classList.remove("hidden");
       }
       if (qrBoxEl && qrImgEl) {
-        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shamcashBuyAddr)}`;
+        qrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(shamcashBuyAddr)}`;
         qrBoxEl.classList.remove("hidden");
       }
     } else {
