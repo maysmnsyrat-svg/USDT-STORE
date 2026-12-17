@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const cfg = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {};
   let sypRate = Number(cfg.SYP_RATE) || 15800;
   const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
-  const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 40;
+  const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 10;
   const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 5;
   const buyTrc20FeePer100 = Number(cfg.BUY_TRC20_FEE_PER_100_USDT) || 6;
   const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || 5;
