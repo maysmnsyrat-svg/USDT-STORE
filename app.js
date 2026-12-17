@@ -3,10 +3,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let sypRate = Number(cfg.SYP_RATE) || 15800;
   const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 10;
-  const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 5;
-  const buyTrc20FeePer100 = Number(cfg.BUY_TRC20_FEE_PER_100_USDT) || 6;
-  const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || 5;
-  const sellFeePer100 = Number(cfg.SELL_FEE_PER_100_USDT) || 5;
+  const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 4;
+  const buyTrc20FeePer100 = Number(cfg.BUY_TRC20_FEE_PER_100_USDT) || 5;
+  const buyBep20FeePer100 = Number(cfg.BUY_BEP20_FEE_PER_100_USDT) || 4;
+  const sellFeePer100 = Number(cfg.SELL_FEE_PER_100_USDT) || 4;
   const shamcashBuyAddr = cfg.SHAMCASH_BUY_ADDRESS || "c7ccd9aae4cbcf377d2ec51cc14681c3";
   const shamcashBuyName = cfg.SHAMCASH_BUY_NAME || "محمد امين احمد النصيرات";
   const wallets = cfg.WALLETS || {
@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const calcBox = document.querySelector(".calc-box");
     const firstRowSpan = calcBox?.querySelector(".calc-row:first-child span:first-child");
     if (firstRowSpan) {
-      firstRowSpan.textContent = `العمولة ($${activeFee} لكل $100):`;
+      firstRowSpan.textContent = `العمولة ($${activeFee} لكل جزء من $100):`;
     }
   }
 
