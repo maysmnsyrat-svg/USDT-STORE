@@ -3,187 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>USDT STORE — شراء وبيع USDT</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>تم إغلاق الموقع — USDT STORE</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.7;
+    }
+
+    .closed-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 40px 28px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    .icon-box {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      background-color: rgba(239, 68, 68, 0.15);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+      color: #fca5a5;
+    }
+
+    p {
+      font-size: 1.05rem;
+      color: var(--text);
+      margin-bottom: 24px;
+    }
+
+    .footer-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <h1>USDT STORE</h1>
-      <p>منصة سريعة ومباشرة لشراء وبيع USDT عبر TRC20 و BEP20 و ويش موني وشام كاش</p>
-      <div id="rateBadge" class="rate-badge">جاري تحميل سعر الصرف...</div>
-    </header>
-
-    <div class="notice-box">
-      <div class="notice-title">تنبيه وإخلاء مسؤولية مهم:</div>
-      <p>إرسال عنوان شبكة مختلف عن الشبكة المطلوبة سيؤدي إلى خسارة الأموال بشكل نهائي، يرجى التدقيق في اختيار نوع الشبكة والعنوان المرسل.</p>
-      <p>المدة المطلوبة لإجراء المعاملات: من ساعة إلى 6 ساعات.</p>
-    </div>
-
-    <main class="card">
-      <div class="mode-switch">
-        <button type="button" id="buyModeBtn" class="mode-btn active">شراء USDT</button>
-        <button type="button" id="sellModeBtn" class="mode-btn">بيع USDT</button>
-      </div>
-
-      <form id="orderForm">
-        <div class="field">
-          <label for="amountUsdt">الكمية (USDT)</label>
-          <input type="number" id="amountUsdt" min="10" step="0.01" placeholder="الحد الأدنى 10 دولار (USDT)" required />
-        </div>
-
-        <div class="calc-box">
-          <div class="calc-row">
-            <span>العمولة ($4 لكل $100):</span>
-            <span id="feeAmount">$0.00 USDT</span>
-          </div>
-          <div class="calc-row">
-            <span>ملخص العملية:</span>
-            <span id="payoutSummary">—</span>
-          </div>
-          <div class="calc-row total">
-            <span id="totalLabel">الإجمالي / المستحق:</span>
-            <span id="totalPayable">—</span>
-          </div>
-          <div id="currencyRuleNote" style="margin-top:8px;font-size:0.85rem;color:#fbbf24;font-weight:600;"></div>
-        </div>
-
-        <div class="field">
-          <label for="networkSelect">الشبكة (Network)</label>
-          <select id="networkSelect" required>
-            <option value="TRC20">TRC20 (Tron)</option>
-            <option value="BEP20">BEP20 (BNB Smart Chain)</option>
-          </select>
-        </div>
-
-        <div class="wallet-box">
-          <div><strong id="walletBoxTitle">ارسل المبلغ المطلوب بدقة الى عنوان شام كاش هذا</strong></div>
-          <div id="walletAddress" class="wallet-addr">...</div>
-          <div id="shamcashAccountNameDisplay" class="hidden" style="margin-top:4px;margin-bottom:8px;font-size:0.92rem;font-weight:700;color:#6ee7b7;"></div>
-          <button type="button" id="copyWalletBtn" class="btn-copy">نسخ العنوان</button>
-          <div id="shamcashQrBox" class="qr-box hidden">
-            <img id="shamcashQrImg" alt="رمز QR لعنوان شام كاش" />
-            <div class="qr-caption">امسح رمز QR للدفع المباشر عبر شام كاش</div>
-          </div>
-        </div>
-
-        <div id="buyFields">
-          <div class="field">
-            <label id="buyerWalletLabel" for="buyerWallet">يرجى ادخال عنوان محفظتك TRC20</label>
-            <input type="text" id="buyerWallet" placeholder="أدخل عنوان محفظتك TRC20" required />
-            <div id="buyerWalletError" class="field-error hidden"></div>
-          </div>
-
-          <div class="field">
-            <label id="buyerQrLabel" for="buyerWalletQr">صورة باركود محفظة USDT TRC20 (لتجنب أخطاء النسخ واللصق)</label>
-            <input type="file" id="buyerWalletQr" accept="image/*" required />
-            <div id="buyerQrPreviewBox" class="preview-box hidden">
-              <img id="buyerQrPreviewImg" alt="معاينة باركود محفظة العميل" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="buyerWhatsapp">رقم واتساب للتواصل عند الضرورة</label>
-            <input type="tel" id="buyerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" required />
-          </div>
-
-          <div class="field">
-            <label for="buyReceipt">يرجى ادخال صورة ايصال دفع شام كاش</label>
-            <input type="file" id="buyReceipt" accept="image/*" required />
-            <div id="buyPreviewBox" class="preview-box hidden">
-              <img id="buyPreviewImg" alt="معاينة صورة إيصال الدفع" />
-            </div>
-          </div>
-        </div>
-
-        <div id="sellFields" class="hidden">
-          <div class="field">
-            <label for="payoutMethod">طريقة استلام المبلغ</label>
-            <select id="payoutMethod" required>
-              <option value="shamcash">شام كاش</option>
-              <option value="wish">ويش موني (Wish Money)</option>
-            </select>
-          </div>
-
-          <div id="shamcashFields">
-            <div class="field">
-              <label for="shamcashCurrency">عملة الدفع</label>
-              <select id="shamcashCurrency">
-                <option value="SYP">الليرة السورية (SYP)</option>
-                <option value="USD">الدولار الأمريكي (USD)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="shamcashAddress">يرجى ادخال عنوان شام كاش الخاص بك</label>
-              <input type="text" id="shamcashAddress" placeholder="أدخل عنوان شام كاش الخاص بك" required />
-            </div>
-            <div class="field">
-              <label for="shamcashFullName">يرجى ادخال اسم حساب شام كاش الكامل</label>
-              <input type="text" id="shamcashFullName" placeholder="أدخل اسم حساب شام كاش الكامل" required />
-            </div>
-          </div>
-
-          <div id="wishFields" class="hidden">
-            <div class="field">
-              <label for="wishPhone">يرجى ادخال رقم هاتف ويش موني</label>
-              <input type="tel" id="wishPhone" placeholder="أدخل رقم هاتف ويش موني" />
-            </div>
-            <div class="field">
-              <label for="wishAccountName">يرجى ادخال اسم حساب ويش موني الكامل</label>
-              <input type="text" id="wishAccountName" placeholder="أدخل اسم حساب ويش موني الكامل" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="sellerWhatsapp">رقم واتساب للتواصل عند الضرورة</label>
-            <input type="tel" id="sellerWhatsapp" placeholder="أدخل رقم واتساب للتواصل" required />
-          </div>
-
-          <div class="field">
-            <label for="sellReceipt">صورة إيصال تحويل USDT</label>
-            <input type="file" id="sellReceipt" accept="image/*" required />
-            <div id="sellPreviewBox" class="preview-box hidden">
-              <img id="sellPreviewImg" alt="معاينة صورة الإيصال" />
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-submit">إرسال الطلب</button>
-        <div id="statusMsg" class="status-msg"></div>
-      </form>
-    </main>
-
-    <section class="card">
-      <h3>سجل المعاملات</h3>
-      <div id="historyList"></div>
-    </section>
-
-    <footer class="support-footer">
-      <button type="button" id="openSupportChatBtn" class="support-btn">💬 الدعم الفني المباشر</button>
-    </footer>
-  </div>
-
-  <div id="supportChatModal" class="chat-modal hidden">
-    <div class="chat-box">
-      <div class="chat-header">
-        <div>
-          <strong>الدعم الفني المباشر</strong>
-          <div id="supportSessionLabel" style="font-size:0.78rem;color:var(--muted);"></div>
-        </div>
-        <button type="button" id="closeSupportChatBtn" class="chat-close">✕</button>
-      </div>
-      <div id="supportChatMessages" class="chat-messages"></div>
-      <div id="supportImagePreview" class="chat-image-bar hidden"></div>
-      <form id="supportChatForm" class="chat-input-row">
-        <input type="file" id="supportChatImage" accept="image/*" class="hidden" />
-        <button type="button" id="supportAttachBtn" class="chat-attach-btn" title="إرفاق صورة">📎</button>
-        <input type="text" id="supportChatInput" placeholder="اكتب رسالتك أو أرفق صورة..." />
-        <button type="submit">إرسال</button>
-      </form>
+  <div class="closed-card">
+    <div class="icon-box">🚫</div>
+    <h1>تم إغلاق الموقع</h1>
+    <p>
+      تم إغلاق الموقع امتثالاً لقوانين الجمهورية العربية السورية بتقييد التعامل بالعملات الأجنبية.
+    </p>
+    <div class="footer-note">
+      نعتذر عن أي إزعاج، ونشكر تفهمكم.
     </div>
   </div>
-
-  <script src="config.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>
