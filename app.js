@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const cfg = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {};
-  let sypRate = Number(cfg.SYP_RATE) || 15800;
+  let sypRate = Number(cfg.SYP_RATE) || 14100;
   const remoteConfigUrl = (cfg.REMOTE_CONFIG_URL || "").trim();
   const minAmount = Number(cfg.MIN_AMOUNT_USDT) || 10;
   const defaultFeePer100 = Number(cfg.FEE_PER_100_USDT) || 4;
